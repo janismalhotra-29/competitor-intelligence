@@ -13,6 +13,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
+  Surface,
 } from '@xenon-kit/web';
 import {
   Lightning,
@@ -203,15 +204,123 @@ export default function Home() {
       {/* Main Content Area */}
       <main style={{ maxWidth: '920px', margin: '0 auto', padding: '40px 24px 80px 24px' }}>
         <Stack gap={28}>
-          {/* Hero Header */}
+          {/* Hero Header with Market Category */}
           <Stack gap={6}>
-            <Heading level={1} styleKey="title1" weight={300} style={{ letterSpacing: '-0.02em' }}>
-              Competitor Intelligence
-            </Heading>
-            <Text styleKey="callout" weight={300} style={{ color: 'var(--x-text-muted)', maxWidth: '620px' }}>
-              Automated website surveillance, visual design diffs, and pricing intelligence.
+            <Group gap={10} align="center" wrap="wrap">
+              <Heading level={1} styleKey="title1" weight={300} style={{ letterSpacing: '-0.02em' }}>
+                Competitor Intelligence
+              </Heading>
+              <Badge variant="subtle" tone="accent" size="sm">
+                Project Management & SaaS Market
+              </Badge>
+            </Group>
+            <Text styleKey="callout" weight={300} style={{ color: 'var(--x-text-muted)', maxWidth: '680px' }}>
+              Automated 24/7 market monitoring tracking rivals (Linear, Asana, Trello). Detects when competitors change pricing, update homepage copy, or introduce new features.
             </Text>
           </Stack>
+
+          {/* How It Works Guided Walkthrough */}
+          <Surface
+            variant="default"
+            padding={16}
+            style={{
+              borderRadius: 'var(--x-radius)',
+              border: '1px solid var(--x-border)',
+              backgroundColor: 'var(--x-surface-1)',
+            }}
+          >
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gap: '16px',
+              }}
+            >
+              <Group gap={10} align="flex-start">
+                <div
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--x-surface-2)',
+                    border: '1px solid var(--x-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                    color: 'var(--x-accent)',
+                    flexShrink: 0,
+                  }}
+                >
+                  1
+                </div>
+                <div>
+                  <Text styleKey="caption1" weight={400} style={{ color: 'var(--x-text)' }}>
+                    Track Competitors
+                  </Text>
+                  <Text styleKey="caption2" weight={300} style={{ color: 'var(--x-text-muted)', marginTop: '2px' }}>
+                    Enter any competitor URL to monitor their website automatically.
+                  </Text>
+                </div>
+              </Group>
+
+              <Group gap={10} align="flex-start">
+                <div
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--x-surface-2)',
+                    border: '1px solid var(--x-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                    color: 'var(--x-accent)',
+                    flexShrink: 0,
+                  }}
+                >
+                  2
+                </div>
+                <div>
+                  <Text styleKey="caption1" weight={400} style={{ color: 'var(--x-text)' }}>
+                    AI Change Detection
+                  </Text>
+                  <Text styleKey="caption2" weight={300} style={{ color: 'var(--x-text-muted)', marginTop: '2px' }}>
+                    Bots capture snapshots & detect headline, copy, and price adjustments.
+                  </Text>
+                </div>
+              </Group>
+
+              <Group gap={10} align="flex-start">
+                <div
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--x-surface-2)',
+                    border: '1px solid var(--x-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                    color: 'var(--x-accent)',
+                    flexShrink: 0,
+                  }}
+                >
+                  3
+                </div>
+                <div>
+                  <Text styleKey="caption1" weight={400} style={{ color: 'var(--x-text)' }}>
+                    Battlecard Comparison
+                  </Text>
+                  <Text styleKey="caption2" weight={300} style={{ color: 'var(--x-text-muted)', marginTop: '2px' }}>
+                    Compare features side-by-side in the Battlecard tab & export reports.
+                  </Text>
+                </div>
+              </Group>
+            </div>
+          </Surface>
 
           {/* Xenon Signature Metrics & Health Ribbon */}
           <MetricsRibbon
@@ -226,10 +335,10 @@ export default function Home() {
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList ariaLabel="Dashboard Sections">
               <TabsTrigger value="competitors" icon={<Globe weight="thin" />}>
-                Competitors ({queries.competitors.length})
+                Competitors List ({queries.competitors.length})
               </TabsTrigger>
               <TabsTrigger value="battlecard" icon={<Lightning weight="thin" />}>
-                Battlecard ⚡
+                Comparison Battlecard ⚡
               </TabsTrigger>
               <TabsTrigger value="diffs" icon={<GitDiff weight="thin" />}>
                 Visual Changes ({totalChanges})
