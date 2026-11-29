@@ -127,3 +127,19 @@ export type BattlecardPayload = {
   strategicSummary: string;
   markdownReport: string;
 };
+
+export type WebhookConfig = {
+  slackWebhookUrl: string;
+  discordWebhookUrl: string;
+  minSeverity: 'HIGH' | 'MEDIUM' | 'LOW';
+  slackEnabled: boolean;
+  discordEnabled: boolean;
+};
+
+export type TestWebhookResult = {
+  success: boolean;
+  provider: string;
+  message: string;
+  timestamp: string;
+};
+

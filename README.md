@@ -6,7 +6,7 @@
 ![Next.js](https://img.shields.io/badge/frontend-Next.js%2016-black)
 ![Prisma](https://img.shields.io/badge/orm-Prisma%205.14-green)
 ![Playwright](https://img.shields.io/badge/crawler-Playwright-orange)
-![Tests](https://img.shields.io/badge/tests-76%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-80%20passing-brightgreen)
 
 An enterprise-grade, autonomous competitor monitoring system that continuously tracks permitted public webpages, captures full-viewport visual snapshots, detects meaningful DOM and pixel-level changes, performs AI-powered change summarization, benchmarks competitor capabilities, and delivers real-time competitive intelligence through a modern **Xenon Design System** dashboard.
 
@@ -50,6 +50,11 @@ An enterprise-grade, autonomous competitor monitoring system that continuously t
 - Self-contained competitor cards with live status badges, human-readable insights, and 1-click actions.
 - Real-time in-app notification center and alert trail with unread counter sync.
 
+### 8. 🔔 Interactive Integrations & Webhook Manager (Slack & Discord)
+- **Direct Webhook Configuration**: UI dialog (`⌘I`) to configure Slack Incoming Webhooks and Discord Webhook URLs without touching `.env`.
+- **Customizable Alert Sensitivity**: Filter alerts by minimum severity (`HIGH`, `MEDIUM`, `LOW`).
+- **1-Click Connection Test**: Instant test alert dispatcher with live status reporting to verify channel delivery.
+
 ---
 
 ## 🏗️ Architecture & Tech Stack
@@ -72,7 +77,7 @@ graph TD
 | **Database & ORM** | SQLite, Prisma ORM v5.14 |
 | **Crawling & Images**| Playwright (Headless Chromium), `cheerio`, `pixelmatch`, `pngjs` |
 | **AI / Intelligence** | OpenAI API (Zod structured output format), Grounded NLP fallback |
-| **Testing** | Vitest v4 (76 unit tests, 13 test suites), ESLint |
+| **Testing** | Vitest v4 (80 unit tests, 13 test suites), ESLint |
 | **DevOps** | Docker, Docker Compose, GitHub Actions CI |
 
 ---
@@ -126,7 +131,7 @@ Frontend runs on **`http://localhost:3000`**.
 
 All components have been verified against unit, integration, and security test suites:
 
-- **Backend Unit Tests:** `76 / 76 passed (13 test suites)`
+- **Backend Unit Tests:** `80 / 80 passed (13 test suites)`
   ```bash
   cd backend && npm test
   ```

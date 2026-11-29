@@ -102,5 +102,45 @@ export async function fetchBattlecard(): Promise<import('@/types').BattlecardPay
   return res.json();
 }
 
+export async function fetchWebhookConfig(): Promise<import('@/types').WebhookConfig> {
+  const res = await fetch(`${API_URL}/alerts/config`, {
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error('Failed to fetch webhook configuration');
+  return res.json();
+}
+
+export async function updateWebhookConfig(
+  config: Partial<import('@/types').WebhookConfig>,
+): Promise<import('@/types').WebhookConfig> {
+  const res = await fetch(`${API_URL}/alerts/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Failed to update webhook configuration');
+  }
+  return res.json();
+}
+
+export async function triggerTestWebhook(
+  provider: 'slack' | 'discord',
+  webhookUrl?: string,
+): Promise<import('@/types').TestWebhookResult> {
+  const res = await fetch(`${API_URL}/alerts/test-webhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider, webhookUrl }),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || `Failed to dispatch test notification to ${provider}`);
+  }
+  return res.json();
+}
+
+
 
 
