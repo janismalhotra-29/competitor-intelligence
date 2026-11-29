@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WebhookNotifierService } from './webhook-notifier.service.js';
+import { UpdateWebhookConfigDto } from './dto/webhook-config.dto.js';
 
 @Injectable()
 export class AlertsService {
@@ -81,5 +82,17 @@ export class AlertsService {
       where: { isRead: false },
       data: { isRead: true },
     });
+  }
+
+  getWebhookConfig() {
+    return this.webhookNotifier.getConfig();
+  }
+
+  updateWebhookConfig(dto: UpdateWebhookConfigDto) {
+    return this.webhookNotifier.updateConfig(dto);
+  }
+
+  sendTestWebhook(provider: 'slack' | 'discord', customUrl?: string) {
+    return this.webhookNotifier.sendTestWebhook(provider, customUrl);
   }
 }

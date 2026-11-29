@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import * as fs from 'fs';
+import * as path from 'path';
 
 export interface WebhookAlertPayload {
   id: string;
@@ -7,6 +9,14 @@ export interface WebhookAlertPayload {
   significance: string;
   competitorId: string;
   changeId?: string | null;
+}
+
+export interface WebhookConfig {
+  slackWebhookUrl: string;
+  discordWebhookUrl: string;
+  minSeverity: 'HIGH' | 'MEDIUM' | 'LOW';
+  slackEnabled: boolean;
+  discordEnabled: boolean;
 }
 
 const SEVERITY_LEVELS: Record<string, number> = {
@@ -20,22 +30,158 @@ const SEVERITY_LEVELS: Record<string, number> = {
 export class WebhookNotifierService {
   private readonly logger = new Logger(WebhookNotifierService.name);
   private readonly recentlyDispatched = new Set<string>();
+  private readonly configFilePath: string;
+  private config: WebhookConfig;
+
+  constructor() {
+    this.configFilePath = path.resolve(process.cwd(), 'prisma', 'integrations.json');
+    this.config = this.loadConfigFromFile();
+  }
+
+  /**
+   * Returns current active webhook configuration, dynamically considering environment variables.
+   */
+  getConfig(): WebhookConfig {
+    const envSlack = process.env.SLACK_WEBHOOK_URL;
+    const envDiscord = process.env.DISCORD_WEBHOOK_URL;
+    const envMin = process.env.WEBHOOK_MIN_SEVERITY as any;
+
+    const slackUrl = this.config.slackWebhookUrl || envSlack || '';
+    const discordUrl = this.config.discordWebhookUrl || envDiscord || '';
+    const minSeverity = (envMin || this.config.minSeverity || 'HIGH') as 'HIGH' | 'MEDIUM' | 'LOW';
+    const slackEnabled = (this.config.slackEnabled || Boolean(envSlack)) && Boolean(slackUrl);
+    const discordEnabled = (this.config.discordEnabled || Boolean(envDiscord)) && Boolean(discordUrl);
+
+    return {
+      slackWebhookUrl: slackUrl,
+      discordWebhookUrl: discordUrl,
+      minSeverity,
+      slackEnabled,
+      discordEnabled,
+    };
+  }
+
+  /**
+   * Updates and persists webhook configuration.
+   */
+  updateConfig(dto: {
+    slackWebhookUrl?: string;
+    discordWebhookUrl?: string;
+    minSeverity?: 'HIGH' | 'MEDIUM' | 'LOW';
+    slackEnabled?: boolean;
+    discordEnabled?: boolean;
+  }): WebhookConfig {
+    if (dto.slackWebhookUrl !== undefined) {
+      const trimmed = dto.slackWebhookUrl.trim();
+      if (trimmed !== '' && !trimmed.startsWith('https://')) {
+        throw new BadRequestException('Slack webhook URL must start with https://');
+      }
+      this.config.slackWebhookUrl = trimmed;
+      if (trimmed !== '') this.config.slackEnabled = true;
+    }
+
+    if (dto.discordWebhookUrl !== undefined) {
+      const trimmed = dto.discordWebhookUrl.trim();
+      if (trimmed !== '' && !trimmed.startsWith('https://')) {
+        throw new BadRequestException('Discord webhook URL must start with https://');
+      }
+      this.config.discordWebhookUrl = trimmed;
+      if (trimmed !== '') this.config.discordEnabled = true;
+    }
+
+    if (dto.minSeverity !== undefined) {
+      this.config.minSeverity = dto.minSeverity;
+      delete process.env.WEBHOOK_MIN_SEVERITY;
+    }
+
+    if (dto.slackEnabled !== undefined) {
+      this.config.slackEnabled = dto.slackEnabled;
+    }
+
+    if (dto.discordEnabled !== undefined) {
+      this.config.discordEnabled = dto.discordEnabled;
+    }
+
+    this.saveConfigToFile();
+    return this.getConfig();
+  }
+
+  /**
+   * Dispatches an authentic test notification to the configured or supplied webhook.
+   */
+  async sendTestWebhook(
+    provider: 'slack' | 'discord',
+    customUrl?: string,
+  ): Promise<{ success: boolean; provider: string; message: string; timestamp: string }> {
+    const current = this.getConfig();
+    const targetUrl = customUrl?.trim() || (provider === 'slack' ? current.slackWebhookUrl : current.discordWebhookUrl);
+
+    if (!targetUrl) {
+      throw new BadRequestException(`No webhook URL configured for ${provider}. Please enter a valid URL.`);
+    }
+
+    if (!targetUrl.startsWith('https://')) {
+      throw new BadRequestException('Webhook URL must be a secure HTTPS endpoint.');
+    }
+
+    const timestamp = new Date().toISOString();
+
+    if (provider === 'slack') {
+      const payload = {
+        text: `🧪 *[Competitor Intelligence]* Test alert connection verified!\nReal-time competitor updates will be delivered to this Slack channel.`,
+        attachments: [
+          {
+            color: '#10b981',
+            fields: [
+              { title: 'Status', value: 'Active & Connected', short: true },
+              { title: 'Min Severity', value: current.minSeverity, short: true },
+            ],
+            ts: Math.floor(Date.now() / 1000).toString(),
+          },
+        ],
+      };
+      await this.dispatchTestPost('Slack', targetUrl, payload);
+    } else {
+      const payload = {
+        embeds: [
+          {
+            title: '🧪 [Competitor Intelligence] Test Alert Connected',
+            description: 'Your Discord webhook integration is functioning properly! Real-time alerts will appear here.',
+            color: 0x10b981,
+            fields: [
+              { name: 'Status', value: 'Connected ✅', inline: true },
+              { name: 'Min Severity', value: current.minSeverity, inline: true },
+            ],
+            timestamp,
+          },
+        ],
+      };
+      await this.dispatchTestPost('Discord', targetUrl, payload);
+    }
+
+    return {
+      success: true,
+      provider,
+      message: `${provider === 'slack' ? 'Slack' : 'Discord'} test alert dispatched successfully!`,
+      timestamp,
+    };
+  }
 
   /**
    * Dispatches external notifications (Slack/Discord) for qualifying alerts.
    * Never throws; failures are logged with masked secrets.
    */
   async notifyAlert(alert: WebhookAlertPayload): Promise<void> {
-    const slackUrl = process.env.SLACK_WEBHOOK_URL;
-    const discordUrl = process.env.DISCORD_WEBHOOK_URL;
+    const current = this.getConfig();
+    const slackUrl = current.slackEnabled ? current.slackWebhookUrl : undefined;
+    const discordUrl = current.discordEnabled ? current.discordWebhookUrl : undefined;
 
     if (!slackUrl && !discordUrl) {
-      // No external webhooks configured; in-app alerts handle display
       return;
     }
 
     // 1. Severity Threshold Check
-    const minSeverity = (process.env.WEBHOOK_MIN_SEVERITY || 'HIGH').toUpperCase();
+    const minSeverity = current.minSeverity.toUpperCase();
     const alertLevel = SEVERITY_LEVELS[alert.significance.toUpperCase()] ?? 1;
     const minLevel = SEVERITY_LEVELS[minSeverity] ?? 3;
 
@@ -108,6 +254,26 @@ export class WebhookNotifierService {
     await this.postWithRetry('Discord', webhookUrl, payload);
   }
 
+  private async dispatchTestPost(providerName: string, webhookUrl: string, payload: Record<string, any>): Promise<void> {
+    const maskedUrl = this.maskWebhookUrl(webhookUrl);
+    try {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(5000),
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
+      this.logger.log(`Test notification received by ${providerName} (${maskedUrl})`);
+    } catch (err: any) {
+      this.logger.error(`Test webhook to ${providerName} failed: ${err?.message}`);
+      throw new BadRequestException(`Failed to connect to ${providerName}: ${err?.message}`);
+    }
+  }
+
   private async postWithRetry(
     providerName: string,
     webhookUrl: string,
@@ -153,5 +319,54 @@ export class WebhookNotifierService {
     } catch {
       return 'https://***';
     }
+  }
+
+  private saveConfigToFile() {
+    if (process.env.NODE_ENV === 'test') return;
+    try {
+      const dir = path.dirname(this.configFilePath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      fs.writeFileSync(this.configFilePath, JSON.stringify(this.config, null, 2), 'utf-8');
+    } catch (err: any) {
+      this.logger.error(`Failed to persist webhook config to disk: ${err?.message}`);
+    }
+  }
+
+  private loadConfigFromFile(): WebhookConfig {
+    const envSlack = process.env.SLACK_WEBHOOK_URL || '';
+    const envDiscord = process.env.DISCORD_WEBHOOK_URL || '';
+    const envMinSeverity = (process.env.WEBHOOK_MIN_SEVERITY as any) || 'HIGH';
+
+    const defaultConfig: WebhookConfig = {
+      slackWebhookUrl: envSlack,
+      discordWebhookUrl: envDiscord,
+      minSeverity: envMinSeverity,
+      slackEnabled: Boolean(envSlack),
+      discordEnabled: Boolean(envDiscord),
+    };
+
+    if (process.env.NODE_ENV === 'test') {
+      return defaultConfig;
+    }
+
+    try {
+      if (fs.existsSync(this.configFilePath)) {
+        const content = fs.readFileSync(this.configFilePath, 'utf-8');
+        const parsed = JSON.parse(content);
+        return {
+          slackWebhookUrl: parsed.slackWebhookUrl ?? envSlack,
+          discordWebhookUrl: parsed.discordWebhookUrl ?? envDiscord,
+          minSeverity: parsed.minSeverity ?? envMinSeverity,
+          slackEnabled: parsed.slackEnabled ?? Boolean(parsed.slackWebhookUrl || envSlack),
+          discordEnabled: parsed.discordEnabled ?? Boolean(parsed.discordWebhookUrl || envDiscord),
+        };
+      }
+    } catch (err: any) {
+      this.logger.warn(`Could not read webhook config file, using environment defaults: ${err?.message}`);
+    }
+
+    return defaultConfig;
   }
 }

@@ -21,6 +21,7 @@ import {
   CurrencyDollar,
   Bell,
   MagnifyingGlass,
+  Broadcast,
 } from '@phosphor-icons/react';
 import { EasyCompetitorFeed } from '@/components/dashboard/EasyCompetitorFeed';
 import { AlertsDropdown } from '@/components/alerts/AlertsDropdown';
@@ -31,6 +32,7 @@ import { VisualDiffGallery } from '@/components/diffs/VisualDiffGallery';
 import { PricingMatrix } from '@/components/pricing/PricingMatrix';
 import { AlertsTrail } from '@/components/alerts/AlertsTrail';
 import { CompetitiveBattlecard } from '@/components/battlecard/CompetitiveBattlecard';
+import { IntegrationsModal } from '@/components/integrations/IntegrationsModal';
 import { useCompetitors } from '@/hooks/useCompetitors';
 import { useAlerts } from '@/hooks/useAlerts';
 
@@ -40,13 +42,18 @@ export default function Home() {
 
   const [activeTab, setActiveTab] = useState('competitors');
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [integrationsOpen, setIntegrationsOpen] = useState(false);
 
-  // Global Keyboard Shortcut for Command Palette (⌘K / Ctrl+K)
+  // Global Keyboard Shortcuts (⌘K / Ctrl+K for Palette, ⌘I / Ctrl+I for Integrations)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
+        e.preventDefault();
+        setIntegrationsOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -140,6 +147,31 @@ export default function Home() {
             >
               ⌘K
             </span>
+          </button>
+
+          {/* Webhook Integrations Button */}
+          <button
+            type="button"
+            onClick={() => setIntegrationsOpen(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              backgroundColor: 'var(--x-surface-1)',
+              border: '1px solid var(--x-border)',
+              borderRadius: 'var(--x-radius)',
+              color: 'var(--x-text)',
+              cursor: 'pointer',
+              fontSize: '13px',
+              transition: 'border-color 0.15s ease',
+            }}
+            title="Configure Slack & Discord Alert Webhooks (⌘I)"
+          >
+            <Icon size="sm" style={{ color: 'var(--x-accent)' }}>
+              <Broadcast weight="thin" />
+            </Icon>
+            <span>Integrations</span>
           </button>
 
           {/* Realtime Live Status Pill */}
@@ -282,6 +314,13 @@ export default function Home() {
         onSelectTab={setActiveTab}
         onFocusAdd={handleFocusAdd}
         onTriggerCollect={mutations.triggerCollectionMutation}
+        onOpenIntegrations={() => setIntegrationsOpen(true)}
+      />
+
+      {/* Floating Webhook Integrations Modal (⌘I) */}
+      <IntegrationsModal
+        open={integrationsOpen}
+        onClose={() => setIntegrationsOpen(false)}
       />
 
       {/* Floating Liquid Glass Visual Diff Modal */}
