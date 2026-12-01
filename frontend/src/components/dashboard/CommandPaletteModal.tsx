@@ -10,6 +10,7 @@ import {
   Bell,
   ArrowClockwise,
   Lightning,
+  Broadcast,
 } from '@phosphor-icons/react';
 import type { Competitor } from '@/types';
 
@@ -29,6 +30,7 @@ interface CommandPaletteModalProps {
   onFocusAdd: () => void;
   onTriggerCollect?: (id: string) => void;
   onSelectCompetitor?: (id: string) => void;
+  onOpenIntegrations?: () => void;
 }
 
 export function CommandPaletteModal({
@@ -39,6 +41,7 @@ export function CommandPaletteModal({
   onFocusAdd,
   onTriggerCollect,
   onSelectCompetitor,
+  onOpenIntegrations,
 }: CommandPaletteModalProps) {
   const items = [
     {
@@ -54,6 +57,21 @@ export function CommandPaletteModal({
       onSelect: () => {
         onOpenChange(false);
         onFocusAdd();
+      },
+    },
+    {
+      id: 'action-integrations',
+      label: 'Configure Webhooks & Alert Channels (Slack / Discord)',
+      group: 'Quick Actions',
+      icon: (
+        <Icon size="sm">
+          <Broadcast weight="thin" />
+        </Icon>
+      ),
+      shortcut: '⌘I',
+      onSelect: () => {
+        onOpenChange(false);
+        if (onOpenIntegrations) onOpenIntegrations();
       },
     },
     {

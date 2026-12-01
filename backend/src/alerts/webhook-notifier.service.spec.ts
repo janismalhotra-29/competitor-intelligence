@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { WebhookNotifierService } from './webhook-notifier.service.js';
+import { BadRequestException } from '@nestjs/common';
 
 describe('WebhookNotifierService', () => {
   let service: WebhookNotifierService;
@@ -108,5 +109,50 @@ describe('WebhookNotifierService', () => {
     await service.notifyAlert({ ...alertData, id: 'alert-second' });
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should return active configuration via getConfig()', () => {
+    process.env.SLACK_WEBHOOK_URL = 'https://hooks.slack.com/services/T00/B00/SLACK';
+    process.env.DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/123/DISCORD';
+    process.env.WEBHOOK_MIN_SEVERITY = 'MEDIUM';
+
+    const config = service.getConfig();
+    expect(config.slackWebhookUrl).toBe('https://hooks.slack.com/services/T00/B00/SLACK');
+    expect(config.discordWebhookUrl).toBe('https://discord.com/api/webhooks/123/DISCORD');
+    expect(config.minSeverity).toBe('MEDIUM');
+  });
+
+  it('should update configuration and reject invalid non-https URLs', () => {
+    expect(() => {
+      service.updateConfig({ slackWebhookUrl: 'http://insecure.com/webhook' });
+    }).toThrow(BadRequestException);
+
+    const updated = service.updateConfig({
+      slackWebhookUrl: 'https://hooks.slack.com/services/NEW/SLACK/URL',
+      minSeverity: 'LOW',
+      slackEnabled: true,
+    });
+
+    expect(updated.slackWebhookUrl).toBe('https://hooks.slack.com/services/NEW/SLACK/URL');
+    expect(updated.minSeverity).toBe('LOW');
+    expect(updated.slackEnabled).toBe(true);
+  });
+
+  it('should dispatch test alert successfully via sendTestWebhook()', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(new Response('ok', { status: 200 }));
+
+    const result = await service.sendTestWebhook('slack', 'https://hooks.slack.com/services/TEST/ALERT');
+
+    expect(result.success).toBe(true);
+    expect(result.provider).toBe('slack');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should throw BadRequestException if sendTestWebhook target returns an error', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(new Response('Not Found', { status: 404, statusText: 'Not Found' }));
+
+    await expect(
+      service.sendTestWebhook('discord', 'https://discord.com/api/webhooks/TEST/INVALID'),
+    ).rejects.toThrow(BadRequestException);
   });
 });
