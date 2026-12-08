@@ -143,3 +143,43 @@ export type TestWebhookResult = {
   timestamp: string;
 };
 
+export type DigestHighlight = {
+  id: string;
+  competitorDomain: string;
+  competitorUrl: string;
+  significance: 'HIGH' | 'MEDIUM' | 'LOW' | 'NONE' | 'UNKNOWN';
+  summary: string;
+  diffSummary: string | null;
+  detectedAt: string;
+};
+
+export type DigestCompetitorBreakdown = {
+  id: string;
+  domain: string;
+  url: string;
+  changesCount: number;
+  highImpactCount: number;
+  latestHeadline: string;
+  pricingCount: number;
+  lowestPrice: string;
+};
+
+export type ExecutiveDigestPayload = {
+  generatedAt: string;
+  periodDays: number;
+  periodStart: string;
+  periodEnd: string;
+  totalCompetitors: number;
+  totalChangesInPeriod: number;
+  highImpactCount: number;
+  mediumImpactCount: number;
+  lowImpactCount: number;
+  totalPricingTiers: number;
+  topMover: string;
+  executiveBrief: string;
+  highlights: DigestHighlight[];
+  competitorBreakdown: DigestCompetitorBreakdown[];
+  markdownReport: string;
+};
+
+

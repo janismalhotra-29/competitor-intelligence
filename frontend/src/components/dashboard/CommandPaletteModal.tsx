@@ -11,6 +11,7 @@ import {
   ArrowClockwise,
   Lightning,
   Broadcast,
+  Newspaper,
 } from '@phosphor-icons/react';
 import type { Competitor } from '@/types';
 
@@ -132,6 +133,21 @@ export function CommandPaletteModal({
       onSelect: () => {
         onOpenChange(false);
         onSelectTab('pricing');
+      },
+    },
+    {
+      id: 'nav-digest',
+      label: 'Go to Weekly Executive Digest',
+      group: 'Navigation',
+      icon: (
+        <Icon size="sm">
+          <Newspaper weight="thin" />
+        </Icon>
+      ),
+      shortcut: '⌘D',
+      onSelect: () => {
+        onOpenChange(false);
+        onSelectTab('digest');
       },
     },
     {

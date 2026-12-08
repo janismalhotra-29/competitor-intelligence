@@ -217,6 +217,60 @@ export class WebhookNotifierService {
     }
   }
 
+  /**
+   * Dispatches a formatted Executive Digest summary to all enabled webhook channels.
+   * Returns the list of providers that were notified.
+   */
+  async sendDigestNotification(digest: {
+    title: string;
+    summary: string;
+    stats: string;
+    highlights: string[];
+  }): Promise<string[]> {
+    const current = this.getConfig();
+    const slackUrl = current.slackEnabled ? current.slackWebhookUrl : undefined;
+    const discordUrl = current.discordEnabled ? current.discordWebhookUrl : undefined;
+
+    const notified: string[] = [];
+    const highlightsText =
+      digest.highlights.length > 0
+        ? digest.highlights.slice(0, 5).map((h) => `• ${h}`).join('\n')
+        : '• No major shifts detected during this window.';
+
+    if (slackUrl) {
+      const payload = {
+        text: `📑 *${digest.title}*\n${digest.summary}\n\n*Key Highlights:*\n${highlightsText}`,
+        attachments: [
+          {
+            color: '#6366f1',
+            fields: [{ title: 'Period Snapshot', value: digest.stats, short: false }],
+            ts: Math.floor(Date.now() / 1000).toString(),
+          },
+        ],
+      };
+      await this.postWithRetry('Slack', slackUrl, payload);
+      notified.push('Slack');
+    }
+
+    if (discordUrl) {
+      const payload = {
+        embeds: [
+          {
+            title: `📑 ${digest.title}`,
+            description: `${digest.summary}\n\n**Key Highlights:**\n${highlightsText}`,
+            color: 0x6366f1,
+            fields: [{ name: 'Period Snapshot', value: digest.stats, inline: false }],
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      };
+      await this.postWithRetry('Discord', discordUrl, payload);
+      notified.push('Discord');
+    }
+
+    return notified;
+  }
+
   private async sendToSlack(webhookUrl: string, alert: WebhookAlertPayload): Promise<void> {
     const payload = {
       text: `🚨 *[${alert.significance} SEVERITY]* ${alert.title}\n${alert.message}`,
