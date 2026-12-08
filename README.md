@@ -6,7 +6,7 @@
 ![Next.js](https://img.shields.io/badge/frontend-Next.js%2016-black)
 ![Prisma](https://img.shields.io/badge/orm-Prisma%205.14-green)
 ![Playwright](https://img.shields.io/badge/crawler-Playwright-orange)
-![Tests](https://img.shields.io/badge/tests-80%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
 
 An enterprise-grade, autonomous competitor monitoring system that continuously tracks permitted public webpages, captures full-viewport visual snapshots, detects meaningful DOM and pixel-level changes, performs AI-powered change summarization, benchmarks competitor capabilities, and delivers real-time competitive intelligence through a modern **Xenon Design System** dashboard.
 
@@ -55,6 +55,11 @@ An enterprise-grade, autonomous competitor monitoring system that continuously t
 - **Customizable Alert Sensitivity**: Filter alerts by minimum severity (`HIGH`, `MEDIUM`, `LOW`).
 - **1-Click Connection Test**: Instant test alert dispatcher with live status reporting to verify channel delivery.
 
+### 9. 📑 Automated Weekly Executive Digest Generator
+- **Multi-Window Aggregation**: Compiles 7-day, 14-day, or 30-day competitor changes, AI significance ratings, and pricing tiers into one executive briefing.
+- **Automated Weekly Cron**: Scheduled background digest job (`@Cron(CronExpression.EVERY_WEEK)`) that dispatches summaries to enabled Slack/Discord channels.
+- **1-Click Dispatch & Export**: Send the digest on-demand to Slack/Discord or download a formatted `.md` report.
+
 ---
 
 ## 🏗️ Architecture & Tech Stack
@@ -77,7 +82,7 @@ graph TD
 | **Database & ORM** | SQLite, Prisma ORM v5.14 |
 | **Crawling & Images**| Playwright (Headless Chromium), `cheerio`, `pixelmatch`, `pngjs` |
 | **AI / Intelligence** | OpenAI API (Zod structured output format), Grounded NLP fallback |
-| **Testing** | Vitest v4 (80 unit tests, 13 test suites), ESLint |
+| **Testing** | Vitest v4 (84 unit tests, 14 test suites), ESLint |
 | **DevOps** | Docker, Docker Compose, GitHub Actions CI |
 
 ---
@@ -131,7 +136,7 @@ Frontend runs on **`http://localhost:3000`**.
 
 All components have been verified against unit, integration, and security test suites:
 
-- **Backend Unit Tests:** `80 / 80 passed (13 test suites)`
+- **Backend Unit Tests:** `84 / 84 passed (14 test suites)`
   ```bash
   cd backend && npm test
   ```

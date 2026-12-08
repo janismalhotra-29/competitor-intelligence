@@ -13,6 +13,7 @@ import { AlertsModule } from './alerts/alerts.module.js';
 import { PricingModule } from './pricing/pricing.module.js';
 import { ScreenshotsModule } from './screenshots/screenshots.module.js';
 import { BattlecardModule } from './battlecard/battlecard.module.js';
+import { DigestModule } from './digest/digest.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { BattlecardModule } from './battlecard/battlecard.module.js';
     PricingModule,
     ScreenshotsModule,
     BattlecardModule,
+    DigestModule,
   ],
   controllers: [AppController],
   providers: [AppService],

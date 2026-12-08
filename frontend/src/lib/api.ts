@@ -141,6 +141,30 @@ export async function triggerTestWebhook(
   return res.json();
 }
 
+export async function fetchExecutiveDigest(
+  days = 7,
+): Promise<import('@/types').ExecutiveDigestPayload> {
+  const res = await fetch(`${API_URL}/digest?days=${days}`, {
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error('Failed to fetch executive digest');
+  return res.json();
+}
+
+export async function sendExecutiveDigest(
+  days = 7,
+): Promise<{ dispatched: boolean; providers: string[]; message: string }> {
+  const res = await fetch(`${API_URL}/digest/send?days=${days}`, {
+    method: 'POST',
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || 'Failed to dispatch digest to webhooks');
+  }
+  return res.json();
+}
+
+
 
 
 
