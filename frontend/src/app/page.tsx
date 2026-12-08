@@ -23,6 +23,7 @@ import {
   Bell,
   MagnifyingGlass,
   Broadcast,
+  Newspaper,
 } from '@phosphor-icons/react';
 import { EasyCompetitorFeed } from '@/components/dashboard/EasyCompetitorFeed';
 import { AlertsDropdown } from '@/components/alerts/AlertsDropdown';
@@ -33,6 +34,7 @@ import { VisualDiffGallery } from '@/components/diffs/VisualDiffGallery';
 import { PricingMatrix } from '@/components/pricing/PricingMatrix';
 import { AlertsTrail } from '@/components/alerts/AlertsTrail';
 import { CompetitiveBattlecard } from '@/components/battlecard/CompetitiveBattlecard';
+import { ExecutiveDigest } from '@/components/digest/ExecutiveDigest';
 import { IntegrationsModal } from '@/components/integrations/IntegrationsModal';
 import { useCompetitors } from '@/hooks/useCompetitors';
 import { useAlerts } from '@/hooks/useAlerts';
@@ -346,6 +348,9 @@ export default function Home() {
               <TabsTrigger value="pricing" icon={<CurrencyDollar weight="thin" />}>
                 Pricing Comparison
               </TabsTrigger>
+              <TabsTrigger value="digest" icon={<Newspaper weight="thin" />}>
+                Weekly Digest
+              </TabsTrigger>
               <TabsTrigger value="alerts" icon={<Bell weight="thin" />}>
                 Activity Feed ({alertQueries.unreadCount})
               </TabsTrigger>
@@ -401,7 +406,14 @@ export default function Home() {
               </div>
             </TabsContent>
 
-            {/* TAB 4: Alerts & Audit Log */}
+            {/* TAB 4: Weekly Executive Digest */}
+            <TabsContent value="digest">
+              <div style={{ marginTop: '20px' }}>
+                <ExecutiveDigest />
+              </div>
+            </TabsContent>
+
+            {/* TAB 5: Alerts & Audit Log */}
             <TabsContent value="alerts">
               <div style={{ marginTop: '20px' }}>
                 <AlertsTrail
