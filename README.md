@@ -41,21 +41,18 @@ A full-stack app that watches competitors' public web pages. It checks each page
 - Cross-competitor comparison matrix table.
 - Markdown Executive Intelligence Report export (`.md` download).
 
-### 6. ⚡ Liquid Glass Command Palette (`⌘K` / `Ctrl+K`)
-- Linear and Raycast-style keyboard-driven command bar.
-- Instant domain filtering, tab navigation (`⌘B` for Battlecard), and instant crawl triggers.
+### 6. 🖥️ Dashboard
+- **Overview**: the latest change with a draggable before/after slider, and a strip of recent checks for every competitor.
+- **Changes**, **Compare** and **Digest** pages, each with its own link.
+- Light and dark themes, keyboard access throughout, and layouts for phones.
+- `Ctrl K` / `⌘K` opens search and commands.
 
-### 7. 🎨 Streamlined Xenon UI Suite (`@xenon-kit/web`)
-- Single-surface architecture adhering strictly to hairline borders and zero card nesting.
-- Self-contained competitor cards with live status badges, human-readable insights, and 1-click actions.
-- Real-time in-app notification center and alert trail with unread counter sync.
-
-### 8. 🔔 Interactive Integrations & Webhook Manager (Slack & Discord)
+### 7. 🔔 Interactive Integrations & Webhook Manager (Slack & Discord)
 - **Direct Webhook Configuration**: UI dialog (`⌘I`) to configure Slack Incoming Webhooks and Discord Webhook URLs without touching `.env`.
 - **Customizable Alert Sensitivity**: Filter alerts by minimum severity (`HIGH`, `MEDIUM`, `LOW`).
 - **1-Click Connection Test**: Instant test alert dispatcher with live status reporting to verify channel delivery.
 
-### 9. 📑 Automated Weekly Executive Digest Generator
+### 8. 📑 Automated Weekly Executive Digest Generator
 - **Multi-Window Aggregation**: Compiles 7-day, 14-day, or 30-day competitor changes, AI significance ratings, and pricing tiers into one executive briefing.
 - **Automated Weekly Cron**: Scheduled background digest job (Mondays at 08:00 server time) that dispatches summaries to enabled Slack/Discord channels.
 - **1-Click Dispatch & Export**: Send the digest on-demand to Slack/Discord or download a formatted `.md` report.
@@ -176,13 +173,14 @@ CI runs the backend tests and lint, the frontend lint, and both builds on every 
 │   ├── src/
 │   │   ├── app/              # Next.js App Router (page.tsx, layout.tsx)
 │   │   ├── components/
-│   │   │   ├── alerts/       # Alerts dropdown & notification feed
-│   │   │   ├── battlecard/   # CompetitiveBattlecard matrix, briefing & export
-│   │   │   ├── changes/      # SnapshotDiffModal (Split slider, side-by-side, heatmap)
-│   │   │   ├── dashboard/    # EasyCompetitorFeed, CommandPalette, MetricsRibbon
-│   │   │   ├── diffs/        # VisualDiffGallery
-│   │   │   └── pricing/      # PricingMatrix cross-competitor table
-│   │   ├── hooks/            # Custom React hooks (useCompetitors, useAlerts)
+│   │   │   ├── alerts/       # Alerts menu and Slack/Discord settings
+│   │   │   ├── changes/      # Change history and the before/after dialog
+│   │   │   ├── compare/      # Plans and features side by side
+│   │   │   ├── digest/       # Weekly digest
+│   │   │   ├── overview/     # Latest change and watchlist
+│   │   │   ├── shell/        # Top bar and command menu
+│   │   │   └── ui/           # Dialog, slider and other shared pieces
+│   │   ├── hooks/            # Data and page state (one hook per feature)
 │   │   └── lib/              # API client wrapper
 └── README.md
 ```

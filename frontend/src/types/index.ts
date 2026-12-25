@@ -22,6 +22,8 @@ export type AiSummary = {
 
 export type Change = {
   id: string;
+  oldSnapshotId?: string | null;
+  newSnapshotId: string;
   hasChanges: boolean;
   diffSummary: string | null;
   detectedAt: string;

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { fetchCompetitors, addCompetitor as apiAddCompetitor, deleteCompetitor as apiDeleteCompetitor, triggerCollection as apiTriggerCollection, getSnapshots as apiGetSnapshots, getChanges as apiGetChanges, fetchChangeDiff, fetchPricingPlans, fetchExecutiveReport } from '@/lib/api';
 import type { Competitor, Snapshot, Change, ChangeDiffResult, PricingPlan } from '@/types';
 
@@ -13,6 +13,7 @@ export function useCompetitors() {
   const [pricingMap, setPricingMap] = useState<Record<string, PricingPlan[]>>({});
   const [selectedDiff, setSelectedDiff] = useState<ChangeDiffResult | null>(null);
   const [diffLoading, setDiffLoading] = useState(false);
+  const diffRequest = useRef(0);
 
   // === QUERIES (Read-only) ===
   const loadCompetitors = useCallback(async () => {
@@ -90,20 +91,24 @@ export function useCompetitors() {
   }, []);
 
   const loadChangeDiff = useCallback(async (competitorId: string, changeId: string) => {
+    // Ignore a response that arrives after the dialog was closed or another change was opened
+    const request = ++diffRequest.current;
+    setSelectedDiff(null);
     setDiffLoading(true);
     setError('');
     try {
       const data = await fetchChangeDiff(competitorId, changeId);
-      setSelectedDiff(data);
+      if (request === diffRequest.current) setSelectedDiff(data);
     } catch (err: unknown) {
-      if (err instanceof Error) setError(err.message);
-      else setError(String(err));
+      if (request === diffRequest.current) setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setDiffLoading(false);
+      if (request === diffRequest.current) setDiffLoading(false);
     }
   }, []);
 
   const closeDiffModal = useCallback(() => {
+    diffRequest.current++;
+    setDiffLoading(false);
     setSelectedDiff(null);
   }, []);
 
@@ -140,9 +145,8 @@ export function useCompetitors() {
       await apiAddCompetitor(url);
       await loadCompetitors();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg);
-      throw new Error(msg);
+      // Shown next to the form that caused it, not as a page-level error
+      throw err instanceof Error ? err : new Error(String(err));
     } finally {
       setAdding(false);
     }
