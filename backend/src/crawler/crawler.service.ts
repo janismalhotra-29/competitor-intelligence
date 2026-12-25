@@ -19,6 +19,8 @@ interface RobotsCacheEntry {
 const MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MB limit
 const MIN_DOMAIN_REQUEST_INTERVAL_MS = 1000; // 1 second rate limit per domain
 const ROBOTS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour cache
+const BLOCK_ELEMENTS =
+  'address, article, aside, blockquote, button, dd, div, dt, fieldset, figcaption, footer, form, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, option, p, pre, section, table, td, th, tr, ul';
 
 @Injectable()
 export class CrawlerService {
@@ -128,7 +130,25 @@ export class CrawlerService {
 
       $('script, style, noscript, iframe, img, svg, video, audio, link, meta').remove();
 
-      const extractedText = $('body').text().replace(/\s+/g, ' ').trim() || null;
+      // Whitespace inside the HTML source is not meaningful; block boundaries are.
+      // Keeping one line per block lets change detection pinpoint what was edited.
+      $('body')
+        .find('*')
+        .addBack()
+        .contents()
+        .each((_, node) => {
+          if (node.type === 'text') node.data = node.data.replace(/\s+/g, ' ');
+        });
+      $('br').replaceWith('\n');
+      $(BLOCK_ELEMENTS).before('\n').after('\n');
+
+      const extractedText =
+        $('body')
+          .text()
+          .split('\n')
+          .map((line) => line.replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .join('\n') || null;
 
       const metadata: Record<string, string> = {};
       // Re-read meta tags from original html if needed, or basic info

@@ -40,6 +40,24 @@ describe('CrawlerService', () => {
     }
   });
 
+  it('should keep one line per block element so changes can be pinpointed', async () => {
+    const html = `<html><body><nav><a>Home</a> <a>Docs</a></nav>
+      <div><h3>Pro</h3><p>Only <b>$29</b>
+        per seat</p><ul><li>SSO</li><li>API</li></ul>Line one<br>Line two</div></body></html>`;
+    const fetchSpy = vi
+      .spyOn(global, 'fetch')
+      .mockImplementation(async (url) =>
+        String(url).includes('robots.txt') ? new Response('', { status: 404 }) : new Response(html, { status: 200 }),
+      );
+
+    try {
+      const result = await service.crawlPublicPage('https://example.com');
+      expect(result.extractedText).toBe('Home Docs\nPro\nOnly $29 per seat\nSSO\nAPI\nLine one\nLine two');
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it('should immediately reject SSRF attempts to localhost/private IP', async () => {
     const result = await service.crawlPublicPage('http://127.0.0.1:3001/alerts');
     expect(result.status).toBe('FAILED');

@@ -61,7 +61,9 @@ export class PricingService {
           extractedPlans = parsed.plans;
         }
       } catch (err) {
-        this.logger.error('Failed to parse pricing via OpenAI', err);
+        // A failed call says nothing about the page, so keep the plans already saved
+        this.logger.error('Failed to parse pricing via OpenAI. Keeping existing plans.', err);
+        return this.getPricingByCompetitor(competitorId);
       }
     } else {
       // Heuristic extraction when API key is not present - strictly grounded, no fabrication

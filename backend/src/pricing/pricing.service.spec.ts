@@ -121,5 +121,19 @@ describe('PricingService', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('should keep saved plans when the OpenAI call fails', async () => {
+      const saved = [{ id: 'plan-1', name: 'Pro', price: '$29' }];
+      prismaMock.competitor.findUnique.mockResolvedValue({ id: 'comp-1' });
+      prismaMock.pricingPlan.findMany.mockResolvedValue(saved);
+      (service as any).openai = {
+        chat: { completions: { parse: vi.fn().mockRejectedValue(new Error('429 rate limited')) } },
+      };
+
+      const result = await service.extractPricingFromText('comp-1', 'snap-2', 'Pro $29');
+
+      expect(prismaMock.pricingPlan.deleteMany).not.toHaveBeenCalled();
+      expect(result).toEqual(saved);
+    });
   });
 });

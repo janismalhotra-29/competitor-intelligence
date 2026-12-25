@@ -71,6 +71,35 @@ describe('ChangeDetectionService', () => {
     });
   });
 
+  describe('detectChangesForNewSnapshot', () => {
+    const snapshots = (oldText: string, newText: string) => [
+      { id: 'new', extractedText: newText },
+      { id: 'old', extractedText: oldText },
+    ];
+
+    it('should send only the changed text to AI analysis', async () => {
+      prismaMock.snapshot.findMany.mockResolvedValue(snapshots('Home\nPro\n$29\nDocs', 'Home\nPro\n$39\nDocs'));
+      prismaMock.change.create.mockResolvedValue({ id: 'ch-1' });
+
+      await service.detectChangesForNewSnapshot('new', 'comp-1');
+
+      expect(prismaMock.change.create.mock.calls[0][0].data.hasChanges).toBe(true);
+      const [changeId, excerpt] = aiAnalysisMock.analyzeChange.mock.calls[0];
+      expect(changeId).toBe('ch-1');
+      expect(excerpt).toContain('[REMOVED] $29');
+      expect(excerpt).toContain('[ADDED] $39');
+    });
+
+    it('should not report a change when only line breaks differ from an older snapshot', async () => {
+      prismaMock.snapshot.findMany.mockResolvedValue(snapshots('HomePro$29 per seat', 'Home\nPro\n$29 per seat'));
+
+      await service.detectChangesForNewSnapshot('new', 'comp-1');
+
+      expect(prismaMock.change.create.mock.calls[0][0].data.hasChanges).toBe(false);
+      expect(aiAnalysisMock.analyzeChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('getChangesByCompetitorId', () => {
     it('should return changes ordered by detectedAt desc', async () => {
       const mockChanges = [{ id: 'ch-1', competitorId: 'comp-1' }];

@@ -1,8 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import * as diff from 'diff';
 import { AiAnalysisService } from '../ai-analysis/ai-analysis.service.js';
 import { ScreenshotService } from '../screenshots/screenshot.service.js';
+import { buildChangeExcerpt, diffPageText } from '../common/text-diff.js';
 
 @Injectable()
 export class ChangeDetectionService {
@@ -89,8 +89,9 @@ export class ChangeDetectionService {
     }
 
     // Check normalized equality to filter dynamic noise
-    const normalizedOld = this.normalizeTextForComparison(oldRawText);
-    const normalizedNew = this.normalizeTextForComparison(newRawText);
+    // Whitespace is ignored so that a layout or line-break difference is not reported as a change
+    const normalizedOld = this.normalizeTextForComparison(oldRawText).replace(/\s/g, '');
+    const normalizedNew = this.normalizeTextForComparison(newRawText).replace(/\s/g, '');
 
     if (normalizedOld === normalizedNew) {
       this.logger.log(`Dynamic content noise filtered out; no substantive change for competitor ${competitorId}`);
@@ -107,14 +108,16 @@ export class ChangeDetectionService {
     }
 
     // Meaningful differences exist
-    const differences = diff.diffLines(oldRawText, newRawText);
+    const differences = diffPageText(oldRawText, newRawText);
 
     let addedCount = 0;
     let removedCount = 0;
+    let changedChars = 0;
 
     differences.forEach((part) => {
       if (part.added) addedCount++;
       if (part.removed) removedCount++;
+      if (part.added || part.removed) changedChars += part.value.length;
     });
 
     const diffSummary = `Detected ${addedCount} added block(s) and ${removedCount} removed block(s).`;
@@ -131,7 +134,7 @@ export class ChangeDetectionService {
     });
 
     // Trigger AI Analysis in the background for grounded assessment
-    this.aiAnalysis.analyzeChange(change.id, oldRawText, newRawText).catch((err) => {
+    this.aiAnalysis.analyzeChange(change.id, buildChangeExcerpt(differences), changedChars).catch((err) => {
       this.logger.error('Background AI analysis failed', err);
     });
 
@@ -174,11 +177,7 @@ export class ChangeDetectionService {
     const oldText = oldSnapshot?.extractedText || '';
     const newText = newSnapshot?.extractedText || '';
 
-    const diffChunks = diff.diffLines(oldText, newText).map((part) => ({
-      value: part.value,
-      added: !!part.added,
-      removed: !!part.removed,
-    }));
+    const diffChunks = diffPageText(oldText, newText);
 
     let visualDiff = null;
     if (oldSnapshot?.id && newSnapshot?.id) {
