@@ -42,7 +42,9 @@ A full-stack app that watches competitors' public web pages. It checks each page
 - Markdown Executive Intelligence Report export (`.md` download).
 
 ### 6. 🖥️ Dashboard
-- **Overview**: the latest change with a draggable before/after slider, and a strip of recent checks for every competitor.
+- **Overview**: the latest change with a draggable before/after slider, a card with the latest screenshot for every competitor, and a 30-day activity map.
+- **A page per competitor**: screenshot, plans and prices, activity and full change history.
+- **Check now** and **Check all**, which say what was found or why a check failed.
 - **Changes**, **Compare** and **Digest** pages, each with its own link.
 - Light and dark themes, keyboard access throughout, and layouts for phones.
 - `Ctrl K` / `⌘K` opens search and commands.
@@ -175,9 +177,10 @@ CI runs the backend tests and lint, the frontend lint, and both builds on every 
 │   │   ├── components/
 │   │   │   ├── alerts/       # Alerts menu and Slack/Discord settings
 │   │   │   ├── changes/      # Change history and the before/after dialog
+│   │   │   ├── competitor/   # One competitor's own page
 │   │   │   ├── compare/      # Plans and features side by side
 │   │   │   ├── digest/       # Weekly digest
-│   │   │   ├── overview/     # Latest change and watchlist
+│   │   │   ├── overview/     # Latest change, competitor cards and activity map
 │   │   │   ├── shell/        # Top bar and command menu
 │   │   │   └── ui/           # Dialog, slider and other shared pieces
 │   │   ├── hooks/            # Data and page state (one hook per feature)

@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { toast } from '@xenon-kit/web';
-import { domainOf, errorMessage } from '@/lib/format';
+import { errorMessage } from '@/lib/format';
 
 interface AddCompetitorProps {
   onAdd: (url: string) => Promise<void>;
@@ -22,7 +21,6 @@ export function AddCompetitor({ onAdd, adding }: AddCompetitorProps) {
     try {
       await onAdd(url);
       setValue('');
-      toast.success(`Added ${domainOf(url)}`, { description: 'Choose Check now to save its first snapshot.' });
     } catch (err: unknown) {
       setError(errorMessage(err));
     }

@@ -1,26 +1,35 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { ArrowClockwise, Plus } from '@phosphor-icons/react';
+import { ActivityMap } from './ActivityMap';
 import { AddCompetitor } from './AddCompetitor';
+import { CompetitorCards } from './CompetitorCards';
 import { LatestChange } from './LatestChange';
-import { Watchlist } from './Watchlist';
-import { plural } from '@/lib/format';
+import { plural, timeAgo } from '@/lib/format';
 import type { useCompetitors } from '@/hooks/useCompetitors';
 
-type OverviewViewProps = Pick<ReturnType<typeof useCompetitors>, 'queries' | 'mutations'>;
+type Data = ReturnType<typeof useCompetitors>;
+
+interface OverviewViewProps {
+  queries: Data['queries'];
+  collectingMap: Data['mutations']['collectingMap'];
+  adding: boolean;
+  /** Set while "Check all" is running */
+  progress: { done: number; total: number } | null;
+  onAdd: (url: string) => Promise<void>;
+  onOpenAdd: () => void;
+  onCheck: (id: string) => void;
+  onCheckAll: () => void;
+  onOpenChange: (competitorId: string, changeId: string) => void;
+}
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function OverviewView({ queries, mutations }: OverviewViewProps) {
+export function OverviewView({ queries, collectingMap, adding, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange }: OverviewViewProps) {
   const { competitors, snapshotsMap, changesMap, pricingMap } = queries;
   // Fixed when the page opens; the lists themselves refresh every 15 seconds
-  const [weekAgo] = React.useState(() => Date.now() - WEEK_MS);
-
-  const changes = competitors
-    .flatMap((competitor) => (changesMap[competitor.id] ?? []).filter((c) => c.hasChanges).map((change) => ({ competitor, change })))
-    .sort((a, b) => b.change.detectedAt.localeCompare(a.change.detectedAt));
-  const thisWeek = changes.filter(({ change }) => new Date(change.detectedAt).getTime() >= weekAgo).length;
-  const latest = changes[0];
+  const [now] = useState(() => Date.now());
 
   if (competitors.length === 0) {
     return (
@@ -30,31 +39,70 @@ export function OverviewView({ queries, mutations }: OverviewViewProps) {
           Paste a competitor&apos;s homepage or pricing page. It is checked every night, and you see exactly which words, prices and visuals
           changed.
         </p>
-        <AddCompetitor onAdd={mutations.addCompetitorMutation} adding={mutations.adding} />
+        <AddCompetitor onAdd={onAdd} adding={adding} />
       </div>
     );
   }
 
+  const changes = competitors
+    .flatMap((competitor) => (changesMap[competitor.id] ?? []).filter((c) => c.hasChanges).map((change) => ({ competitor, change })))
+    .sort((a, b) => b.change.detectedAt.localeCompare(a.change.detectedAt));
+  const thisWeek = changes.filter(({ change }) => now - new Date(change.detectedAt).getTime() < WEEK_MS);
+  const changedCompetitors = new Set(thisWeek.map(({ competitor }) => competitor.id)).size;
+  const lastCheck = competitors
+    .map((c) => snapshotsMap[c.id]?.[0]?.capturedAt)
+    .filter((date) => date !== undefined)
+    .sort()
+    .at(-1);
+  const latest = changes[0];
+
   return (
     <>
-      <div className="overview-head">
-        <h1>{thisWeek > 0 ? `${plural(thisWeek, 'change')} in the last 7 days` : 'No changes in the last 7 days'}</h1>
-        <AddCompetitor onAdd={mutations.addCompetitorMutation} adding={mutations.adding} />
+      <div className="page-head">
+        <div>
+          <h1>
+            {thisWeek.length > 0
+              ? `${changedCompetitors} of ${plural(competitors.length, 'competitor')} changed this week`
+              : 'No competitor changed this week'}
+          </h1>
+          <p className="lede">
+            {thisWeek.length > 0 && `${plural(thisWeek.length, 'change')} found. `}
+            {lastCheck ? `Last checked ${timeAgo(lastCheck)}. ` : ''}Pages are checked every night.
+          </p>
+        </div>
+        <div className="page-actions">
+          <button type="button" className="btn" disabled={progress !== null} onClick={onCheckAll}>
+            <ArrowClockwise size={18} className={progress ? 'spin' : undefined} />
+            {progress ? `Checking ${progress.done + 1} of ${progress.total}…` : 'Check all now'}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={onOpenAdd}>
+            <Plus size={18} weight="bold" />
+            Add competitor
+          </button>
+        </div>
       </div>
+
       {latest && (
-        <LatestChange competitor={latest.competitor} change={latest.change} onOpen={() => queries.loadChangeDiff(latest.competitor.id, latest.change.id)} />
+        <LatestChange competitor={latest.competitor} change={latest.change} onOpen={() => onOpenChange(latest.competitor.id, latest.change.id)} />
       )}
-      <Watchlist
-        competitors={competitors}
-        snapshotsMap={snapshotsMap}
-        changesMap={changesMap}
-        pricingMap={pricingMap}
-        collectingMap={mutations.collectingMap}
-        onOpenChange={queries.loadChangeDiff}
-        onCheck={mutations.triggerCollectionMutation}
-        onDownload={queries.downloadReport}
-        onRemove={mutations.deleteCompetitorMutation}
-      />
+
+      <section className="block" aria-labelledby="competitors-title">
+        <h2 id="competitors-title">Competitors</h2>
+        <CompetitorCards
+          competitors={competitors}
+          snapshotsMap={snapshotsMap}
+          changesMap={changesMap}
+          pricingMap={pricingMap}
+          collectingMap={collectingMap}
+          now={now}
+          onCheck={onCheck}
+        />
+      </section>
+
+      <section className="block" aria-labelledby="activity-title">
+        <h2 id="activity-title">Recent activity</h2>
+        <ActivityMap competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} onOpen={onOpenChange} />
+      </section>
     </>
   );
 }

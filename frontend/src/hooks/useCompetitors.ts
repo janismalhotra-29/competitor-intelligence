@@ -2,6 +2,25 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { fetchCompetitors, addCompetitor as apiAddCompetitor, deleteCompetitor as apiDeleteCompetitor, triggerCollection as apiTriggerCollection, getSnapshots as apiGetSnapshots, getChanges as apiGetChanges, fetchChangeDiff, fetchPricingPlans, fetchExecutiveReport } from '@/lib/api';
 import type { Competitor, Snapshot, Change, ChangeDiffResult, PricingPlan } from '@/types';
 
+export type CheckResult =
+  | { outcome: 'changed'; changeId: string }
+  | { outcome: 'same' | 'first' | 'pending' }
+  | { outcome: 'failed'; reason: string };
+
+const CHECK_ATTEMPTS = 12;
+const CHECK_INTERVAL_MS = 1000;
+
+function readFailure(metadata?: string | null): string {
+  try {
+    const details = JSON.parse(metadata || '{}');
+    if (details.httpStatus) return `The site answered with error ${details.httpStatus}.`;
+    if (/robots/i.test(details.error)) return 'The site asks not to be checked automatically (robots.txt).';
+    return details.error || 'The page could not be read.';
+  } catch {
+    return 'The page could not be read.';
+  }
+}
+
 export function useCompetitors() {
   const [competitors, setCompetitors] = useState<Competitor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -142,8 +161,9 @@ export function useCompetitors() {
     setAdding(true);
     setError('');
     try {
-      await apiAddCompetitor(url);
+      const competitor: Competitor = await apiAddCompetitor(url);
       await loadCompetitors();
+      return competitor;
     } catch (err: unknown) {
       // Shown next to the form that caused it, not as a page-level error
       throw err instanceof Error ? err : new Error(String(err));
@@ -162,22 +182,34 @@ export function useCompetitors() {
     }
   };
 
-  const triggerCollectionMutation = async (id: string) => {
-    setCollectingMap(prev => ({ ...prev, [id]: true }));
-    setError('');
+  /** Checks a page now and waits for the outcome, so the person can be told what happened. */
+  const checkMutation = async (id: string): Promise<CheckResult> => {
+    setCollectingMap((prev) => ({ ...prev, [id]: true }));
     try {
-      await apiTriggerCollection(id);
-      // Wait a moment for background change detection to complete
-      setTimeout(async () => {
+      const snapshot = await apiTriggerCollection(id);
+      if (snapshot.status !== 'SUCCESS') {
         await loadSnapshots(id);
-        await loadChanges(id);
-        await loadPricing(id);
-      }, 1000);
+        return { outcome: 'failed', reason: readFailure(snapshot.metadata) };
+      }
+
+      // The backend compares the versions after it replies
+      for (let attempt = 0; attempt < CHECK_ATTEMPTS; attempt++) {
+        const changes: Change[] = await apiGetChanges(id);
+        const change = changes.find((c) => c.newSnapshotId === snapshot.id);
+        if (change) {
+          setChangesMap((prev) => ({ ...prev, [id]: changes }));
+          await Promise.all([loadSnapshots(id), loadPricing(id)]);
+          if (change.hasChanges) return { outcome: 'changed', changeId: change.id };
+          return { outcome: change.oldSnapshotId ? 'same' : 'first' };
+        }
+        await new Promise((resolve) => setTimeout(resolve, CHECK_INTERVAL_MS));
+      }
+      await loadSnapshots(id);
+      return { outcome: 'pending' };
     } catch (err: unknown) {
-      if (err instanceof Error) setError(err.message);
-      else setError(String(err));
+      return { outcome: 'failed', reason: err instanceof Error ? err.message : String(err) };
     } finally {
-      setCollectingMap(prev => ({ ...prev, [id]: false }));
+      setCollectingMap((prev) => ({ ...prev, [id]: false }));
     }
   };
 
@@ -230,7 +262,7 @@ export function useCompetitors() {
     mutations: {
       addCompetitorMutation,
       deleteCompetitorMutation,
-      triggerCollectionMutation,
+      checkMutation,
       adding,
       collectingMap,
     },

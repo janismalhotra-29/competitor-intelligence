@@ -11,6 +11,7 @@ export type Snapshot = {
   status: string;
   capturedAt: string;
   screenshotUrl?: string | null;
+  metadata?: string | null;
 };
 
 export type AiSummary = {

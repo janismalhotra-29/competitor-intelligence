@@ -62,3 +62,9 @@ export function downloadMarkdown(filename: string, content: string): void {
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
+
+/** Local calendar day, used to group checks and changes. */
+export function dayKey(date: string | Date): string {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}

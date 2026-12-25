@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { MagnifyingGlass, Moon, SlidersHorizontal, Sun } from '@phosphor-icons/react';
-import { VIEWS, type View } from '@/hooks/useView';
+import { VIEWS, type Route, type View } from '@/hooks/useView';
 import { useTheme } from '@/hooks/useTheme';
 
 const LABELS: Record<View, string> = { overview: 'Overview', changes: 'Changes', compare: 'Compare', digest: 'Digest' };
 
 interface TopBarProps {
-  view: View;
+  view: Route['view'];
   onOpenSearch: () => void;
   onOpenSettings: () => void;
   alertsMenu: React.ReactNode;
