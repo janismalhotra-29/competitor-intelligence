@@ -43,6 +43,43 @@ function extractDomain(url: string): string {
   }
 }
 
+interface PricedTier {
+  price: string | null;
+  period: string | null;
+}
+
+/**
+ * Finds the cheapest tier in each currency, compared per month.
+ * Currencies are kept apart because their numbers are not comparable without exchange rates.
+ */
+export function summarizeLowestPrices(tiers: PricedTier[]): string {
+  const lowest = new Map<string, { monthly: number; label: string }>();
+
+  for (const { price, period } of tiers) {
+    if (!price) continue;
+    if (/^\s*free\b/i.test(price)) return 'Free';
+
+    const match = price.match(/([^\d\s,]*)\s*(\d[\d,]*(?:\.\d+)?)/);
+    if (!match) continue; // e.g. "Custom"
+
+    const amount = parseFloat(match[2].replace(/,/g, ''));
+    if (amount === 0) return 'Free';
+
+    const isYearly = /year|yr|annual/i.test(period ?? '');
+    const isOneTime = /one[- ]?time/i.test(period ?? '');
+    const currency = match[1];
+    const monthly = isYearly ? amount / 12 : amount;
+    const suffix = isOneTime ? ' one-time' : isYearly ? '/yr' : '/mo';
+
+    const current = lowest.get(currency);
+    if (!current || monthly < current.monthly) {
+      lowest.set(currency, { monthly, label: `${currency}${match[2]}${suffix}` });
+    }
+  }
+
+  return lowest.size > 0 ? Array.from(lowest.values(), (p) => p.label).join(', ') : 'Not listed';
+}
+
 @Injectable()
 export class BattlecardService {
   private readonly logger = new Logger(BattlecardService.name);
@@ -59,6 +96,8 @@ export class BattlecardService {
           take: 5,
         },
         changes: {
+          // Every scan writes a Change row, including "No changes detected" ones.
+          where: { hasChanges: true },
           orderBy: { detectedAt: 'desc' },
         },
         pricing: true,
@@ -116,30 +155,14 @@ export class BattlecardService {
       });
     });
 
-    // Standard baseline capabilities
-    const baselineFeatures = [
-      'Visual Snapshot Tracking',
-      'Autonomous Change Detection',
-      'Text & Copy Delta Logging',
-    ];
-
-    const allFeaturesList = Array.from(
-      new Set([...baselineFeatures, ...Array.from(customFeaturesSet)])
-    );
-
-    const featureMatrix: FeatureMatrixItem[] = allFeaturesList.map((feature) => {
+    // Only features read from competitors' own pages belong here
+    const featureMatrix: FeatureMatrixItem[] = Array.from(customFeaturesSet).map((feature) => {
       const availability: Record<string, boolean> = {};
 
       competitors.forEach((c) => {
-        if (baselineFeatures.includes(feature)) {
-          availability[c.domain] = true;
-        } else {
-          // Check if competitor offers this specific feature
-          const hasFeature = c.pricingTiers.some((p) =>
-            p.features.some((f) => f.toLowerCase() === feature.toLowerCase())
-          );
-          availability[c.domain] = hasFeature;
-        }
+        availability[c.domain] = c.pricingTiers.some((p) =>
+          p.features.some((f) => f.trim().toLowerCase() === feature.toLowerCase())
+        );
       });
 
       return {
@@ -151,7 +174,7 @@ export class BattlecardService {
     // 2. Metrics & Rankings
     const totalCompetitors = competitors.length;
     let mostActiveCompetitor = 'None';
-    let highestChanges = -1;
+    let highestChanges = 0;
 
     competitors.forEach((c) => {
       if (c.totalChanges > highestChanges) {
@@ -160,31 +183,20 @@ export class BattlecardService {
       }
     });
 
-    let lowestEntryPrice = 'Free';
-    const allPrices: number[] = [];
-    competitors.forEach((c) => {
-      c.pricingTiers.forEach((p) => {
-        if (p.price) {
-          const num = parseFloat(p.price.replace(/[^0-9.]/g, ''));
-          if (!isNaN(num)) allPrices.push(num);
-        }
-      });
-    });
+    const lowestEntryPrice = summarizeLowestPrices(competitors.flatMap((c) => c.pricingTiers));
 
-    if (allPrices.length > 0) {
-      const minPrice = Math.min(...allPrices);
-      lowestEntryPrice = minPrice === 0 ? 'Free' : `$${minPrice}/mo`;
-    }
-
-    // 3. AI / Grounded Strategic Market Summary
-    const highVelocityCount = competitors.filter((c) => c.velocity === 'HIGH').length;
+    // 3. Strategic summary, built only from recorded data
     const pricedCount = competitors.filter((c) => c.pricingTiers.length > 0).length;
 
     const strategicSummary =
-      `Market Benchmark Summary: Monitoring ${totalCompetitors} key competitors across the landscape. ` +
-      `${mostActiveCompetitor} demonstrates the highest iteration velocity with ${highestChanges} detected shifts. ` +
-      `${pricedCount} of ${totalCompetitors} competitors maintain transparent publicly published pricing structures, with entry rates starting at ${lowestEntryPrice}. ` +
-      `Continuous visual and DOM difference tracking confirms active feature evolution across ${featureMatrix.length} evaluated capabilities.`;
+      `Monitoring ${totalCompetitors} competitor(s). ` +
+      (highestChanges > 0
+        ? `${mostActiveCompetitor} is the most active, with ${highestChanges} detected change(s). `
+        : 'No website changes have been detected yet. ') +
+      (pricedCount > 0
+        ? `${pricedCount} of ${totalCompetitors} publish pricing, with the lowest entry price at ${lowestEntryPrice}. `
+        : 'No published pricing has been found yet. ') +
+      `${featureMatrix.length} feature(s) were identified from their pricing pages.`;
 
     // 4. Generate Comprehensive Markdown Report
     const markdownReport = this.buildMarkdownBattlecard({
@@ -254,10 +266,9 @@ ${compRows}
 ${matrixHeader}${matrixRows}
 ---
 
-## 4. Key Takeaways & Recommendations
-- **Velocity Leader:** **${data.mostActiveCompetitor}** is iterating rapidly. Review visual snapshots and changelogs frequently to identify emerging product directions.
-- **Pricing Landscape:** Entry pricing anchors around **${data.lowestEntryPrice}**. Position value propositions against tiered capability offerings.
-- **Continuous Intelligence:** Automated crawlers will monitor DOM shifts, headline revisions, and pricing deltas autonomously.
+## 4. Key Takeaways
+- **Most active competitor:** ${data.mostActiveCompetitor}
+- **Lowest entry price:** ${data.lowestEntryPrice}
 `;
   }
 }

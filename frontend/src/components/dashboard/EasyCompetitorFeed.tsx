@@ -277,6 +277,7 @@ export function EasyCompetitorFeed({
 
             const compSnapshots = snapshotsMap[comp.id] || [];
             const compChanges = changesMap[comp.id] || [];
+            const updateCount = compChanges.filter((c) => c.hasChanges).length;
             const compPricing = pricingMap[comp.id] || [];
             const isCollecting = !!collectingMap[comp.id];
 
@@ -325,9 +326,9 @@ export function EasyCompetitorFeed({
                               <ArrowSquareOut weight="thin" />
                             </Icon>
                           </a>
-                          {compChanges.length > 0 ? (
+                          {updateCount > 0 ? (
                             <Badge variant="subtle" tone="accent" size="sm">
-                              {compChanges.length} Updates Found
+                              {updateCount} Updates Found
                             </Badge>
                           ) : (
                             <Badge variant="outline" tone="neutral" size="sm">

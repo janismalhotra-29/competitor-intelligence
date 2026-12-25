@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { BattlecardService } from './battlecard.service.js';
+import { BattlecardService, summarizeLowestPrices } from './battlecard.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('BattlecardService', () => {
@@ -86,7 +86,7 @@ describe('BattlecardService', () => {
     expect(beta?.totalChanges).toBe(2);
 
     // Check Feature Matrix
-    expect(result.featureMatrix.length).toBeGreaterThanOrEqual(3);
+    expect(result.featureMatrix).toHaveLength(4);
     const slaFeature = result.featureMatrix.find((f) => f.feature === 'Dedicated SLA');
     expect(slaFeature).toBeDefined();
     expect(slaFeature?.availability['alpha.com']).toBe(true);
@@ -106,8 +106,58 @@ describe('BattlecardService', () => {
 
     expect(result.totalCompetitors).toBe(0);
     expect(result.mostActiveCompetitor).toBe('None');
-    expect(result.lowestEntryPrice).toBe('Free');
+    expect(result.lowestEntryPrice).toBe('Not listed');
     expect(result.competitors).toEqual([]);
     expect(result.markdownReport).toContain('# Executive Competitive Battlecard');
+  });
+
+  it('should only query real changes, not "no change" scan records', async () => {
+    prismaMock.competitor.findMany.mockResolvedValue([]);
+
+    await service.generateBattlecard();
+
+    const query = prismaMock.competitor.findMany.mock.calls[0][0];
+    expect(query.include.changes.where).toEqual({ hasChanges: true });
+  });
+
+  it('should not claim activity, pricing or features that were never observed', async () => {
+    prismaMock.competitor.findMany.mockResolvedValue([
+      { id: 'c1', url: 'https://quiet.com', createdAt: new Date(), snapshots: [], changes: [], pricing: [] },
+    ]);
+
+    const result = await service.generateBattlecard();
+
+    expect(result.mostActiveCompetitor).toBe('None');
+    expect(result.featureMatrix).toEqual([]);
+    expect(result.strategicSummary).toContain('No website changes have been detected yet');
+    expect(result.strategicSummary).toContain('No published pricing has been found yet');
+  });
+
+  describe('summarizeLowestPrices', () => {
+    it('keeps the original currency and does not compare across currencies', () => {
+      const tiers = [
+        { price: '₹999', period: 'monthly' },
+        { price: '₹2,499', period: 'monthly' },
+        { price: '$29', period: 'monthly' },
+      ];
+      expect(summarizeLowestPrices(tiers)).toBe('₹999/mo, $29/mo');
+    });
+
+    it('handles currencies written with a dot, such as Rs.', () => {
+      expect(summarizeLowestPrices([{ price: 'Rs. 999', period: 'monthly' }])).toBe('Rs.999/mo');
+    });
+
+    it('compares yearly plans by their monthly cost', () => {
+      const tiers = [
+        { price: '$20', period: 'monthly' },
+        { price: '$120', period: 'yearly' },
+      ];
+      expect(summarizeLowestPrices(tiers)).toBe('$120/yr');
+    });
+
+    it('recognises free plans and ignores custom pricing', () => {
+      expect(summarizeLowestPrices([{ price: '$0', period: 'monthly' }])).toBe('Free');
+      expect(summarizeLowestPrices([{ price: 'Custom', period: null }])).toBe('Not listed');
+    });
   });
 });

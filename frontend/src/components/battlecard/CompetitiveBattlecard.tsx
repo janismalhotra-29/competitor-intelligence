@@ -245,12 +245,14 @@ export function CompetitiveBattlecard() {
               <Text styleKey="callout" weight={400} style={{ color: 'var(--x-text)' }}>
                 {data.mostActiveCompetitor}
               </Text>
-              <Badge variant="outline" tone="accent" size="sm">
-                <Icon size="xs">
-                  <TrendUp weight="thin" />
-                </Icon>
-                <span>Active</span>
-              </Badge>
+              {data.competitors.some((c) => c.totalChanges > 0) && (
+                <Badge variant="outline" tone="accent" size="sm">
+                  <Icon size="xs">
+                    <TrendUp weight="thin" />
+                  </Icon>
+                  <span>Active</span>
+                </Badge>
+              )}
             </Group>
           </div>
 
@@ -441,6 +443,13 @@ export function CompetitiveBattlecard() {
           </Group>
         </div>
 
+        {data.featureMatrix.length === 0 ? (
+          <div style={{ padding: '32px 20px', textAlign: 'center' }}>
+            <Text styleKey="callout" weight={300} style={{ color: 'var(--x-text-muted)' }}>
+              No features identified yet. They are read from competitors&apos; pricing pages when AI analysis is enabled.
+            </Text>
+          </div>
+        ) : (
         <Table variant="default" size="sm">
           <TableHeader>
             <TableRow>
@@ -490,6 +499,7 @@ export function CompetitiveBattlecard() {
             ))}
           </TableBody>
         </Table>
+        )}
       </Surface>
     </Stack>
   );

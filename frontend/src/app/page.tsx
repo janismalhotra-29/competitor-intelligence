@@ -73,7 +73,10 @@ export default function Home() {
 
   // Compute aggregate statistics for the Metrics Ribbon
   const totalSnapshots = Object.values(queries.snapshotsMap).reduce((acc, s) => acc + s.length, 0);
-  const totalChanges = Object.values(queries.changesMap).reduce((acc, c) => acc + c.length, 0);
+  const totalChanges = Object.values(queries.changesMap).reduce(
+    (acc, changes) => acc + changes.filter((c) => c.hasChanges).length,
+    0,
+  );
   const totalPricingPlans = Object.values(queries.pricingMap).reduce((acc, p) => acc + p.length, 0);
 
   return (

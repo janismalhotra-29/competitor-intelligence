@@ -136,7 +136,6 @@ export class PricingService {
           name,
           price,
           period,
-          features: ['Identified from public page content'],
         });
       }
     }

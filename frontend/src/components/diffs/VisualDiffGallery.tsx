@@ -35,11 +35,11 @@ export function VisualDiffGallery({
   onInspectDiff,
   diffLoading,
 }: VisualDiffGalleryProps) {
-  // Aggregate all changes across all competitors
+  // Aggregate real changes across all competitors, skipping "no change" scan records
   const allChanges: Array<{ competitor: Competitor; change: Change }> = [];
 
   for (const comp of competitors) {
-    const list = changesMap[comp.id] || [];
+    const list = (changesMap[comp.id] || []).filter((c) => c.hasChanges);
     for (const ch of list) {
       allChanges.push({ competitor: comp, change: ch });
     }
