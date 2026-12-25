@@ -278,12 +278,14 @@ export function ExecutiveDigest() {
               <Text styleKey="callout" weight={400}>
                 {data.topMover}
               </Text>
-              <Badge variant="outline" tone="accent" size="sm">
-                <Icon size="xs">
-                  <TrendUp weight="thin" />
-                </Icon>
-                <span>Leader</span>
-              </Badge>
+              {data.totalChangesInPeriod > 0 && (
+                <Badge variant="outline" tone="accent" size="sm">
+                  <Icon size="xs">
+                    <TrendUp weight="thin" />
+                  </Icon>
+                  <span>Leader</span>
+                </Badge>
+              )}
             </Group>
           </div>
 

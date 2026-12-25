@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { BadRequestException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException } from '@nestjs/common';
 import { DigestService } from './digest.service.js';
 
 describe('DigestService', () => {
@@ -113,5 +113,36 @@ describe('DigestService', () => {
     expect(res.dispatched).toBe(true);
     expect(res.providers).toEqual(['Slack']);
     expect(mockWebhookNotifier.sendDigestNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('should only query real changes, not "no change" scan records', async () => {
+    mockPrisma.competitor.findMany.mockResolvedValue([]);
+
+    await service.generateDigest(7);
+
+    const query = mockPrisma.competitor.findMany.mock.calls[0][0];
+    expect(query.include.changes.where.hasChanges).toBe(true);
+  });
+
+  it('should not name a top mover when nothing changed', async () => {
+    mockPrisma.competitor.findMany.mockResolvedValue([
+      { id: 'c1', url: 'https://quiet.com', createdAt: new Date(), snapshots: [], changes: [], pricing: [] },
+    ]);
+
+    const digest = await service.generateDigest(7);
+
+    expect(digest.topMover).toBe('None');
+  });
+
+  it('should report an error when no channel accepted the digest', async () => {
+    mockPrisma.competitor.findMany.mockResolvedValue([]);
+    mockWebhookNotifier.getConfig.mockReturnValue({
+      slackWebhookUrl: 'https://hooks.slack.com/services/T00/B00/XYZ',
+      slackEnabled: true,
+      discordEnabled: false,
+    });
+    mockWebhookNotifier.sendDigestNotification.mockResolvedValue([]);
+
+    await expect(service.dispatchDigestToWebhooks(7)).rejects.toThrow(BadGatewayException);
   });
 });

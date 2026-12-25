@@ -219,7 +219,7 @@ export class WebhookNotifierService {
 
   /**
    * Dispatches a formatted Executive Digest summary to all enabled webhook channels.
-   * Returns the list of providers that were notified.
+   * Returns only the providers that accepted the message.
    */
   async sendDigestNotification(digest: {
     title: string;
@@ -248,8 +248,7 @@ export class WebhookNotifierService {
           },
         ],
       };
-      await this.postWithRetry('Slack', slackUrl, payload);
-      notified.push('Slack');
+      if (await this.postWithRetry('Slack', slackUrl, payload)) notified.push('Slack');
     }
 
     if (discordUrl) {
@@ -264,8 +263,7 @@ export class WebhookNotifierService {
           },
         ],
       };
-      await this.postWithRetry('Discord', discordUrl, payload);
-      notified.push('Discord');
+      if (await this.postWithRetry('Discord', discordUrl, payload)) notified.push('Discord');
     }
 
     return notified;
@@ -333,7 +331,7 @@ export class WebhookNotifierService {
     webhookUrl: string,
     payload: Record<string, any>,
     maxRetries = 2,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const maskedUrl = this.maskWebhookUrl(webhookUrl);
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
@@ -350,7 +348,7 @@ export class WebhookNotifierService {
         }
 
         this.logger.log(`Successfully dispatched ${providerName} alert notification to ${maskedUrl}`);
-        return;
+        return true;
       } catch (error: any) {
         this.logger.warn(
           `Failed attempt ${attempt}/${maxRetries} sending ${providerName} webhook to ${maskedUrl}: ${error?.message}`,
@@ -362,6 +360,7 @@ export class WebhookNotifierService {
     }
 
     this.logger.error(`Exhausted retries for ${providerName} webhook notification (${maskedUrl})`);
+    return false;
   }
 
   private maskWebhookUrl(url: string): string {

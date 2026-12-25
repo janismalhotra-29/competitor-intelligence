@@ -57,7 +57,7 @@ An enterprise-grade, autonomous competitor monitoring system that continuously t
 
 ### 9. 📑 Automated Weekly Executive Digest Generator
 - **Multi-Window Aggregation**: Compiles 7-day, 14-day, or 30-day competitor changes, AI significance ratings, and pricing tiers into one executive briefing.
-- **Automated Weekly Cron**: Scheduled background digest job (`@Cron(CronExpression.EVERY_WEEK)`) that dispatches summaries to enabled Slack/Discord channels.
+- **Automated Weekly Cron**: Scheduled background digest job (Mondays at 08:00 server time) that dispatches summaries to enabled Slack/Discord channels.
 - **1-Click Dispatch & Export**: Send the digest on-demand to Slack/Discord or download a formatted `.md` report.
 
 ---

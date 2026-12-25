@@ -155,4 +155,23 @@ describe('WebhookNotifierService', () => {
       service.sendTestWebhook('discord', 'https://discord.com/api/webhooks/TEST/INVALID'),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('should report only the channels that accepted the digest', async () => {
+    process.env.SLACK_WEBHOOK_URL = 'https://hooks.slack.com/services/T00/B00/REVOKED';
+    process.env.DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/1/OK';
+    vi.spyOn(global, 'fetch').mockImplementation(async (url) =>
+      String(url).includes('slack')
+        ? new Response('no_service', { status: 404 })
+        : new Response(null, { status: 204 }),
+    );
+
+    const notified = await service.sendDigestNotification({
+      title: 'Digest',
+      summary: 'Summary',
+      stats: 'Stats',
+      highlights: [],
+    });
+
+    expect(notified).toEqual(['Discord']);
+  });
 });

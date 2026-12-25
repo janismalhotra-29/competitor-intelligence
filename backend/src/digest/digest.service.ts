@@ -1,7 +1,10 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { Injectable, Logger, BadGatewayException, BadRequestException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { WebhookNotifierService } from '../alerts/webhook-notifier.service.js';
+
+// Monday 08:00 server time: well after the nightly crawl, so the digest includes its results.
+const WEEKLY_DIGEST_CRON = '0 8 * * 1';
 
 export interface DigestHighlight {
   id: string;
@@ -84,6 +87,8 @@ export class DigestService {
         },
         changes: {
           where: {
+            // Every scan writes a Change row, including "No changes detected" ones.
+            hasChanges: true,
             detectedAt: {
               gte: periodStart,
             },
@@ -173,9 +178,7 @@ export class DigestService {
     const topMover =
       sortedByChanges.length > 0 && sortedByChanges[0].changesCount > 0
         ? sortedByChanges[0].domain
-        : competitors.length > 0
-          ? extractDomain(competitors[0].url)
-          : 'None';
+        : 'None';
 
     const executiveBrief =
       competitors.length === 0
@@ -247,15 +250,21 @@ export class DigestService {
       ),
     });
 
+    if (providers.length === 0) {
+      throw new BadGatewayException(
+        'Digest could not be delivered. Check that the webhook URL is still valid in Integrations.',
+      );
+    }
+
     return {
-      dispatched: providers.length > 0,
+      dispatched: true,
       providers,
       message: `Executive Digest delivered to ${providers.join(' & ')}!`,
       digest,
     };
   }
 
-  @Cron(CronExpression.EVERY_WEEK)
+  @Cron(WEEKLY_DIGEST_CRON)
   async handleWeeklyDigestCron(): Promise<void> {
     this.logger.log('Running scheduled weekly Executive Digest check...');
     try {
