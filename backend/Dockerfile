@@ -1,11 +1,12 @@
-# Official Microsoft Playwright base image with Chromium & OS dependencies pre-installed
-FROM mcr.microsoft.com/playwright:v1.50.0-noble AS base
+# Official Microsoft Playwright base image with Chromium & OS dependencies pre-installed.
+# Keep this version equal to the "playwright" version in package-lock.json, or Chromium will not launch.
+FROM mcr.microsoft.com/playwright:v1.64.1-noble AS base
 
 WORKDIR /app
 
 # Install dependencies first for optimal Docker layer caching
 COPY package*.json ./
-RUN npm ci || npm install
+RUN npm ci
 
 # Generate Prisma client
 COPY prisma ./prisma/

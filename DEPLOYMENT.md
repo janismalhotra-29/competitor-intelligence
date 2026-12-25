@@ -85,7 +85,7 @@ Deploying both backend and frontend as Docker containers on **Railway, Render, o
 
 **Backend `Dockerfile` Outline:**
 ```dockerfile
-FROM mcr.microsoft.com/playwright:v1.50.0-noble AS base
+FROM mcr.microsoft.com/playwright:v1.64.1-noble AS base
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
