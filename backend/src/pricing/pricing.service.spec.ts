@@ -122,6 +122,24 @@ describe('PricingService', () => {
       expect(result).toBeDefined();
     });
 
+    it('should send a request OpenAI accepts and save the plans it returns', async () => {
+      const plans = [{ name: 'Pro', price: '$29', period: null, features: ['SSO'] }];
+      const parse = vi.fn().mockResolvedValue({ choices: [{ message: { parsed: { plans } } }] });
+      (service as any).openai = { chat: { completions: { parse } } };
+      prismaMock.competitor.findUnique.mockResolvedValue({ id: 'comp-1' });
+      prismaMock.pricingPlan.findMany.mockResolvedValue([]);
+
+      await service.extractPricingFromText('comp-1', 'snap-1', 'Pro $29');
+
+      // Building the request throws if the schema is not valid for Structured Outputs
+      expect(parse).toHaveBeenCalledTimes(1);
+      const schema = parse.mock.calls[0][0].response_format.json_schema.schema;
+      expect(schema.properties.plans.items.required).toEqual(['name', 'price', 'period', 'features']);
+      expect(prismaMock.pricingPlan.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ name: 'Pro', price: '$29', features: '["SSO"]' }),
+      });
+    });
+
     it('should keep saved plans when the OpenAI call fails', async () => {
       const saved = [{ id: 'plan-1', name: 'Pro', price: '$29' }];
       prismaMock.competitor.findUnique.mockResolvedValue({ id: 'comp-1' });

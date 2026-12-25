@@ -43,7 +43,8 @@ The platform comprises two core components:
 | `PORT` | Optional | `3001` | Port on which the NestJS HTTP server listens. |
 | `DATABASE_URL` | Required | `file:./dev.db` | Prisma database connection string. |
 | `CORS_ORIGIN` | In production | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated dashboard addresses allowed to call the API from a browser. |
-| `OPENAI_API_KEY` | Optional | *None (Grounded Mock)* | OpenAI API key for `gpt-4o-mini` structured change summaries and pricing extraction. |
+| `OPENAI_API_KEY` | Optional | *None (Grounded Mock)* | OpenAI API key for structured change summaries and pricing extraction. |
+| `OPENAI_MODEL` | Optional | `gpt-6-luna` | Any OpenAI model that supports Structured Outputs. |
 | `SLACK_WEBHOOK_URL` | Optional | *None* | Incoming webhook URL for external Slack notifications. |
 | `DISCORD_WEBHOOK_URL`| Optional | *None* | Incoming webhook URL for external Discord channel alerts. |
 | `WEBHOOK_MIN_SEVERITY`| Optional | `HIGH` | Minimum severity threshold to trigger external webhooks (`HIGH`, `MEDIUM`, `ALL`). |

@@ -1,9 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import { z } from 'zod';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import { AlertsService } from '../alerts/alerts.service.js';
+import { createOpenAiClient, getOpenAiModel } from '../common/openai.js';
 
 const AnalysisSchema = z.object({
   analysis: z.string().describe("A concise, plain-English summary of what changed between the old and new text."),
@@ -13,16 +14,14 @@ const AnalysisSchema = z.object({
 @Injectable()
 export class AiAnalysisService {
   private readonly logger = new Logger(AiAnalysisService.name);
-  private openai: OpenAI | null = null;
+  private readonly openai: OpenAI | null;
 
   constructor(
     private prisma: PrismaService,
     private alertsService: AlertsService
   ) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (apiKey) {
-      this.openai = new OpenAI({ apiKey });
-    } else {
+    this.openai = createOpenAiClient();
+    if (!this.openai) {
       this.logger.warn('OPENAI_API_KEY is not set. Using grounded mock AI analysis for development.');
     }
   }
@@ -40,7 +39,7 @@ export class AiAnalysisService {
     if (this.openai) {
       try {
         const response = await this.openai.chat.completions.parse({
-          model: 'gpt-4o-mini',
+          model: getOpenAiModel(),
           messages: [
             {
               role: 'system',

@@ -24,7 +24,7 @@ A full-stack app that watches competitors' public web pages. It checks each page
 - Interactive **Before vs After Split-Curtain Slider** and side-by-side visual inspector.
 
 ### 3. 🧠 AI-Powered Change Analysis & Business Insights
-- OpenAI `gpt-4o-mini` with structured outputs validated by Zod.
+- OpenAI `gpt-6-luna` (change it with `OPENAI_MODEL`) with structured outputs validated by Zod.
 - Only the changed text and a little surrounding context is sent, not the whole page.
 - Classifies change significance (None, Low, Medium, High) with a plain-English summary.
 - Without an API key, a clearly labelled mock summary is used instead.

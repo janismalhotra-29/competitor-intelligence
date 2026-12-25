@@ -1,16 +1,18 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import { z } from 'zod';
 import { zodResponseFormat } from 'openai/helpers/zod';
+import { createOpenAiClient, getOpenAiModel } from '../common/openai.js';
 
 const PricingExtractionSchema = z.object({
   plans: z.array(
     z.object({
       name: z.string().describe('Tier name, e.g. Free, Starter, Pro, Team, Enterprise'),
       price: z.string().describe('Price with currency, e.g. $0, $29, ₹999, Custom'),
-      period: z.string().optional().describe('Billing frequency, e.g. monthly, yearly, one-time'),
-      features: z.array(z.string()).optional().describe('Key highlights/features of this tier'),
+      // Structured Outputs requires every field, so "not stated" is null rather than missing
+      period: z.string().nullable().describe('Billing frequency, e.g. monthly, yearly, one-time. Null if not stated'),
+      features: z.array(z.string()).nullable().describe('Key highlights/features of this tier. Null if none are listed'),
     }),
   ),
 });
@@ -18,13 +20,10 @@ const PricingExtractionSchema = z.object({
 @Injectable()
 export class PricingService {
   private readonly logger = new Logger(PricingService.name);
-  private openai: OpenAI | null = null;
+  private readonly openai: OpenAI | null;
 
   constructor(private prisma: PrismaService) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (apiKey) {
-      this.openai = new OpenAI({ apiKey });
-    }
+    this.openai = createOpenAiClient();
   }
 
   async extractPricingFromText(competitorId: string, snapshotId: string, text: string) {
@@ -34,14 +33,14 @@ export class PricingService {
     let extractedPlans: Array<{
       name: string;
       price: string;
-      period?: string;
-      features?: string[];
+      period?: string | null;
+      features?: string[] | null;
     }> = [];
 
     if (this.openai) {
       try {
         const response = await this.openai.chat.completions.parse({
-          model: 'gpt-4o-mini',
+          model: getOpenAiModel(),
           messages: [
             {
               role: 'system',
