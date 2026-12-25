@@ -492,7 +492,7 @@ export function IntegrationsModal({ open, onClose }: IntegrationsModalProps) {
                   <ShieldCheck weight="thin" />
                 </Icon>
                 <Text styleKey="caption2" weight={300}>
-                  Webhook secrets are sanitized and stored securely. Payloads are verified before delivery.
+                  Saved webhook URLs are shown masked. Paste a new URL to replace one.
                 </Text>
               </Group>
             </Stack>

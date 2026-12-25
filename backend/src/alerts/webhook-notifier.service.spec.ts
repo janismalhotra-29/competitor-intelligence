@@ -174,4 +174,49 @@ describe('WebhookNotifierService', () => {
 
     expect(notified).toEqual(['Discord']);
   });
+
+  describe('webhook secrets and allowed hosts', () => {
+    const slackUrl = 'https://hooks.slack.com/services/T00/B00/SECRET123';
+
+    it('should mask webhook URLs in the public config', () => {
+      process.env.SLACK_WEBHOOK_URL = slackUrl;
+
+      const config = service.getPublicConfig();
+
+      expect(config.slackWebhookUrl).toBe('https://hooks.slack.com/services/.../***');
+      expect(config.discordWebhookUrl).toBe('');
+      expect(JSON.stringify(config)).not.toContain('SECRET123');
+    });
+
+    it('should keep the saved URL when the masked one is submitted back', () => {
+      service.updateConfig({ slackWebhookUrl: slackUrl });
+
+      service.updateConfig({ slackWebhookUrl: service.getPublicConfig().slackWebhookUrl, minSeverity: 'LOW' });
+
+      expect(service.getConfig().slackWebhookUrl).toBe(slackUrl);
+      expect(service.getConfig().minSeverity).toBe('LOW');
+    });
+
+    it('should send a test to the saved URL when the masked one is submitted', async () => {
+      service.updateConfig({ slackWebhookUrl: slackUrl });
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(new Response('ok', { status: 200 }));
+
+      await service.sendTestWebhook('slack', service.getPublicConfig().slackWebhookUrl);
+
+      expect(fetchSpy.mock.calls[0][0]).toBe(slackUrl);
+    });
+
+    it.each([
+      'https://127.0.0.1/admin',
+      'https://evil.example/services/T00/B00/X',
+      'https://hooks.slack.com.evil.example/services/X',
+      'https://hooks.slack.com/services/.../***',
+    ])('should refuse %s as a Slack webhook without calling it', async (url) => {
+      const fetchSpy = vi.spyOn(global, 'fetch');
+
+      expect(() => service.updateConfig({ slackWebhookUrl: url })).toThrow(BadRequestException);
+      await expect(service.sendTestWebhook('slack', url)).rejects.toThrow(BadRequestException);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+  });
 });

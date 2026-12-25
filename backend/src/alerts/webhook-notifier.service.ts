@@ -19,6 +19,19 @@ export interface WebhookConfig {
   discordEnabled: boolean;
 }
 
+type WebhookProvider = 'slack' | 'discord';
+
+const PROVIDER_LABELS: Record<WebhookProvider, string> = { slack: 'Slack', discord: 'Discord' };
+
+// Restricting hosts stops these endpoints being used to send requests to arbitrary servers
+const ALLOWED_WEBHOOKS: Record<WebhookProvider, { hosts: string[]; pathPrefix: string }> = {
+  slack: { hosts: ['hooks.slack.com', 'hooks.slack-gov.com'], pathPrefix: '/' },
+  discord: {
+    hosts: ['discord.com', 'discordapp.com', 'ptb.discord.com', 'canary.discord.com'],
+    pathPrefix: '/api/',
+  },
+};
+
 const SEVERITY_LEVELS: Record<string, number> = {
   HIGH: 3,
   MEDIUM: 2,
@@ -62,6 +75,56 @@ export class WebhookNotifierService {
   }
 
   /**
+   * Configuration that is safe to return from the API: webhook URLs are secrets, so they are masked.
+   */
+  getPublicConfig(): WebhookConfig {
+    const config = this.getConfig();
+    return {
+      ...config,
+      slackWebhookUrl: config.slackWebhookUrl && this.maskWebhookUrl(config.slackWebhookUrl),
+      discordWebhookUrl: config.discordWebhookUrl && this.maskWebhookUrl(config.discordWebhookUrl),
+    };
+  }
+
+  /**
+   * Turns a URL submitted by the dashboard into the real one.
+   * The dashboard only ever sees the masked URL, so getting it back means "unchanged".
+   */
+  private resolveSubmittedUrl(provider: WebhookProvider, submitted: string): string {
+    const url = submitted.trim();
+    if (url === '') return '';
+
+    const config = this.getConfig();
+    const saved = provider === 'slack' ? config.slackWebhookUrl : config.discordWebhookUrl;
+    if (saved && url === this.maskWebhookUrl(saved)) return saved;
+
+    this.assertAllowedWebhookUrl(provider, url);
+    return url;
+  }
+
+  private assertAllowedWebhookUrl(provider: WebhookProvider, url: string): void {
+    const label = PROVIDER_LABELS[provider];
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw new BadRequestException(`${label} webhook URL is not a valid URL`);
+    }
+
+    if (parsed.protocol !== 'https:') {
+      throw new BadRequestException(`${label} webhook URL must start with https://`);
+    }
+    if (url.includes('***')) {
+      throw new BadRequestException(`Paste the full ${label} webhook URL to replace the saved one`);
+    }
+
+    const { hosts, pathPrefix } = ALLOWED_WEBHOOKS[provider];
+    if (!hosts.includes(parsed.host) || !parsed.pathname.startsWith(pathPrefix)) {
+      throw new BadRequestException(`That is not a ${label} webhook URL (expected https://${hosts[0]}${pathPrefix}...)`);
+    }
+  }
+
+  /**
    * Updates and persists webhook configuration.
    */
   updateConfig(dto: {
@@ -72,21 +135,15 @@ export class WebhookNotifierService {
     discordEnabled?: boolean;
   }): WebhookConfig {
     if (dto.slackWebhookUrl !== undefined) {
-      const trimmed = dto.slackWebhookUrl.trim();
-      if (trimmed !== '' && !trimmed.startsWith('https://')) {
-        throw new BadRequestException('Slack webhook URL must start with https://');
-      }
-      this.config.slackWebhookUrl = trimmed;
-      if (trimmed !== '') this.config.slackEnabled = true;
+      const url = this.resolveSubmittedUrl('slack', dto.slackWebhookUrl);
+      this.config.slackWebhookUrl = url;
+      if (url !== '') this.config.slackEnabled = true;
     }
 
     if (dto.discordWebhookUrl !== undefined) {
-      const trimmed = dto.discordWebhookUrl.trim();
-      if (trimmed !== '' && !trimmed.startsWith('https://')) {
-        throw new BadRequestException('Discord webhook URL must start with https://');
-      }
-      this.config.discordWebhookUrl = trimmed;
-      if (trimmed !== '') this.config.discordEnabled = true;
+      const url = this.resolveSubmittedUrl('discord', dto.discordWebhookUrl);
+      this.config.discordWebhookUrl = url;
+      if (url !== '') this.config.discordEnabled = true;
     }
 
     if (dto.minSeverity !== undefined) {
@@ -114,15 +171,15 @@ export class WebhookNotifierService {
     customUrl?: string,
   ): Promise<{ success: boolean; provider: string; message: string; timestamp: string }> {
     const current = this.getConfig();
-    const targetUrl = customUrl?.trim() || (provider === 'slack' ? current.slackWebhookUrl : current.discordWebhookUrl);
+    const targetUrl =
+      this.resolveSubmittedUrl(provider, customUrl ?? '') ||
+      (provider === 'slack' ? current.slackWebhookUrl : current.discordWebhookUrl);
 
     if (!targetUrl) {
       throw new BadRequestException(`No webhook URL configured for ${provider}. Please enter a valid URL.`);
     }
 
-    if (!targetUrl.startsWith('https://')) {
-      throw new BadRequestException('Webhook URL must be a secure HTTPS endpoint.');
-    }
+    this.assertAllowedWebhookUrl(provider, targetUrl);
 
     const timestamp = new Date().toISOString();
 

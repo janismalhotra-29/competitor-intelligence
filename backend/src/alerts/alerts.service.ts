@@ -85,11 +85,12 @@ export class AlertsService {
   }
 
   getWebhookConfig() {
-    return this.webhookNotifier.getConfig();
+    return this.webhookNotifier.getPublicConfig();
   }
 
   updateWebhookConfig(dto: UpdateWebhookConfigDto) {
-    return this.webhookNotifier.updateConfig(dto);
+    this.webhookNotifier.updateConfig(dto);
+    return this.webhookNotifier.getPublicConfig();
   }
 
   sendTestWebhook(provider: 'slack' | 'discord', customUrl?: string) {
