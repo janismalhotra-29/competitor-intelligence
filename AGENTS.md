@@ -7,9 +7,16 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 
 ## Current Tech Stack
 - **Frontend:** Next.js + TypeScript
-- **Backend:** NestJS + TypeScript
+- **Backend:** NestJS + TypeScript, Prisma + SQLite
+- **Crawling:** `fetch` + cheerio for page text, Playwright for screenshots
+- **AI:** OpenAI `gpt-4o-mini`, with a clearly labelled mock when no API key is set
 
-*(Note: The current implementation only includes the Phase 1 bootstrap. Do not assume further phases are built.)*
+*(Note: Competitors, crawling, snapshots, change detection, AI analysis, alerts, webhooks, pricing, screenshots, battlecard and digest are all built. Read `backend/src/` before adding anything new.)*
+
+## Things to know
+- Every scan writes a `Change` row, including "no change" ones. Filter by `hasChanges: true` whenever changes are counted or shown.
+- Never show data that was not observed on a competitor's page.
+- Webhook URLs are secrets. Return `getPublicConfig()` from the API, never `getConfig()`.
 
 ## Architecture & Principles
 - **Build one feature at a time and keep each feature independently understandable and maintainable.**

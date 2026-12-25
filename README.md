@@ -1,21 +1,20 @@
 # AI Competitor Intelligence Platform
 
 [![CI Pipeline](https://github.com/janismalhotra-29/competitor-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/janismalhotra-29/competitor-intelligence/actions)
-![Node Version](https://img.shields.io/badge/node-v20%2B-blue)
+![Node Version](https://img.shields.io/badge/node-v22%2B-blue)
 ![NestJS](https://img.shields.io/badge/backend-NestJS%2012-red)
 ![Next.js](https://img.shields.io/badge/frontend-Next.js%2016-black)
 ![Prisma](https://img.shields.io/badge/orm-Prisma%205.14-green)
-![Playwright](https://img.shields.io/badge/crawler-Playwright-orange)
-![Tests](https://img.shields.io/badge/tests-84%20passing-brightgreen)
+![Playwright](https://img.shields.io/badge/screenshots-Playwright-orange)
 
-An enterprise-grade, autonomous competitor monitoring system that continuously tracks permitted public webpages, captures full-viewport visual snapshots, detects meaningful DOM and pixel-level changes, performs AI-powered change summarization, benchmarks competitor capabilities, and delivers real-time competitive intelligence through a modern **Xenon Design System** dashboard.
+A full-stack app that watches competitors' public web pages. It checks each page nightly, saves the text and a screenshot, pinpoints what changed, summarises the change with AI, and reports it through a dashboard, Slack/Discord alerts and a weekly digest.
 
 ---
 
 ## 🌟 Key Capabilities & Features
 
-### 1. 🤖 Autonomous Web Surveillance (Playwright Headless Chromium)
-- Automated page crawling and full-resolution screenshot capture.
+### 1. 🤖 Page Collection
+- Nightly page collection (`fetch` + cheerio) and 1280×720 screenshots (Playwright headless Chromium).
 - SSRF (Server-Side Request Forgery) protection with private subnet and cloud metadata blocking (`validatePublicUrl`).
 - `robots.txt` compliance checking and per-domain rate limiting.
 
@@ -25,15 +24,16 @@ An enterprise-grade, autonomous competitor monitoring system that continuously t
 - Interactive **Before vs After Split-Curtain Slider** and side-by-side visual inspector.
 
 ### 3. 🧠 AI-Powered Change Analysis & Business Insights
-- Grounded LLM pipeline (OpenAI GPT-4o / GPT-4o-mini with structured outputs).
-- Analyzes DOM copy deltas, headline revisions, and navigation shifts.
-- Classifies change significance (Low, Medium, High) with executive bullet summaries.
+- OpenAI `gpt-4o-mini` with structured outputs validated by Zod.
+- Only the changed text and a little surrounding context is sent, not the whole page.
+- Classifies change significance (None, Low, Medium, High) with a plain-English summary.
+- Without an API key, a clearly labelled mock summary is used instead.
 
 ### 4. ⚡ AI Competitive Battlecard & Benchmarking Engine
 - **Cross-Competitor Capability Matrix**: Side-by-side comparison table evaluating feature availability across all tracked competitors.
-- **Velocity Leader**: Identifies which competitor iterates and deploys updates fastest.
-- **Market Pricing Anchor**: Computes lowest entry pricing floor.
-- **Executive Strategic Briefing**: Grounded market analysis synthesizing competitive velocity and transparency.
+- **Velocity Leader**: Identifies which competitor's site changes most often.
+- **Lowest Entry Price**: Cheapest published plan, kept separate per currency.
+- **Summary**: Built only from recorded changes, prices and features.
 - **1-Click Export**: Generates complete executive battlecard report (`.md` format) for leadership presentations.
 
 ### 5. 💰 Automated Pricing Intelligence Extractor
@@ -67,7 +67,7 @@ An enterprise-grade, autonomous competitor monitoring system that continuously t
 ```mermaid
 graph TD
     A["Frontend (Next.js 16 + Xenon Kit)"] -->|REST API / HTTP| B["Backend (NestJS API Engine)"]
-    B --> C["Headless Chromium Crawler (Playwright)"]
+    B --> C["Page Crawler (fetch + cheerio) and Screenshots (Playwright)"]
     B --> D["Visual Diff Engine (pixelmatch + pngjs)"]
     B --> E["AI Change Analysis (OpenAI / Grounded Fallback)"]
     B --> F["Scheduler & Automation (@nestjs/schedule)"]
@@ -78,11 +78,11 @@ graph TD
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, `@xenon-kit/web`, `@phosphor-icons/react` |
-| **Backend** | NestJS 12, TypeScript, Express, `@nestjs/schedule`, `@nestjs/config` |
+| **Backend** | NestJS 12, TypeScript, Express, `@nestjs/schedule` |
 | **Database & ORM** | SQLite, Prisma ORM v5.14 |
 | **Crawling & Images**| Playwright (Headless Chromium), `cheerio`, `pixelmatch`, `pngjs` |
 | **AI / Intelligence** | OpenAI API (Zod structured output format), Grounded NLP fallback |
-| **Testing** | Vitest v4 (84 unit tests, 14 test suites), ESLint |
+| **Testing** | Vitest v4 unit tests, ESLint, oxlint |
 | **DevOps** | Docker, Docker Compose, GitHub Actions CI |
 
 ---
@@ -109,7 +109,7 @@ docker compose up --build
 ## 💻 Local Development Setup
 
 ### Prerequisites
-* Node.js `>= 20.0.0`
+* Node.js `>= 22`
 * npm `>= 10.0.0`
 
 ### 1. Backend Setup
@@ -134,21 +134,21 @@ Frontend runs on **`http://localhost:3000`**.
 
 ## 🧪 Testing & Quality Verification
 
-All components have been verified against unit, integration, and security test suites:
+CI runs the backend tests and lint, the frontend lint, and both builds on every pull request.
 
-- **Backend Unit Tests:** `84 / 84 passed (14 test suites)`
+- **Backend Unit Tests:**
   ```bash
   cd backend && npm test
   ```
-- **Frontend Type Safety:** `0 TypeScript errors`
+- **Frontend Type Check:**
   ```bash
   cd frontend && npx tsc --noEmit
   ```
-- **Frontend Linter:** `0 ESLint errors`
+- **Frontend Linter:**
   ```bash
   cd frontend && npm run lint
   ```
-- **Production Build:** Statically prerendered with exit code 0
+- **Production Build:**
   ```bash
   cd frontend && npm run build
   ```
@@ -164,9 +164,10 @@ All components have been verified against unit, integration, and security test s
 │   │   ├── automation/       # Scheduled recurring cron jobs
 │   │   ├── battlecard/       # AI Competitive Battlecard & Benchmarking Engine
 │   │   ├── change-detection/ # Heuristic & text diff algorithms
-│   │   ├── common/           # SSRF validator, URL parser
+│   │   ├── common/           # SSRF validator, text diff
 │   │   ├── competitors/      # Domain registration & CRUD controllers
-│   │   ├── crawler/          # Playwright & Cheerio web scraper
+│   │   ├── crawler/          # fetch + cheerio page collector
+│   │   ├── digest/           # Weekly digest and webhook delivery
 │   │   ├── pricing/          # Pricing plan extraction & markdown report generator
 │   │   ├── screenshots/      # Pixelmatch image diff engine & storage controller
 │   │   └── main.ts           # NestJS bootstrap with CORS
@@ -185,6 +186,14 @@ All components have been verified against unit, integration, and security test s
 │   │   └── lib/              # API client wrapper
 └── README.md
 ```
+
+---
+
+## ⚠️ Known Limitations
+
+- **No login yet.** Run it locally or on a private network; do not expose the API publicly.
+- Page text comes from the server's HTML, so sites that render entirely in the browser may yield little text. Screenshots are unaffected.
+- SQLite and local screenshot storage suit a single server. See `DEPLOYMENT.md` for the scaling path.
 
 ---
 
