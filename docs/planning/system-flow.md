@@ -1,5 +1,7 @@
 # System Functional Flow
 
+> Written before the first version. For how it works today, see [how-it-works.md](../how-it-works.md).
+
 This document describes the high-level functional flow and responsibilities of the AI Competitor Intelligence system.
 
 ## High-Level Flow

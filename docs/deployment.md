@@ -1,7 +1,6 @@
-# Deployment & Production Architecture Guide
-**Project:** AI Competitor Intelligence Platform  
-**Date:** October 19, 2026  
-**Status:** Hardened & Production-Ready  
+# Deployment
+
+> The backend has no sign-in yet. Keep it on a private network until it has.
 
 ---
 

@@ -1,4 +1,6 @@
 # Platform Security & Code Audit Report
+
+> A record of the October 2026 review. Line numbers and test counts are from that time.
 **Target System:** AI Competitor Intelligence Platform  
 **Audit Date:** October 19, 2026  
 **Audited Branch:** `feature/audit-hardening-and-visual-capture`  
@@ -202,4 +204,4 @@ All 10 findings identified during the audit have been systematically remediated,
 | **7. Hardcoded Frontend API URL** | 🟡 MEDIUM | ✅ Resolved | `api.ts` uses `process.env.NEXT_PUBLIC_API_URL` with localhost fallback. |
 | **8. Missing Automation Unit Tests** | 🟡 MEDIUM | ✅ Resolved | Created `automation.service.spec.ts` with 4 comprehensive test cases. |
 | **9. Unbounded Response Payload Buffering**| 🟡 MEDIUM | ✅ Resolved | 5 MB max body size guard and content-type whitelist added to `CrawlerService`. |
-| **10. Serverless / Storage Roadmap** | 🟡 ARCHITECTURAL | ✅ Documented | Fully analyzed in `DEPLOYMENT.md` with container and storage recommendations. |
+| **10. Serverless / Storage Roadmap** | 🟡 ARCHITECTURAL | ✅ Documented | Fully analyzed in `deployment.md` with container and storage recommendations. |

@@ -1,5 +1,7 @@
 # Product Requirements Document (PRD)
 
+> Written before the first version. For how it works today, see [how-it-works.md](../how-it-works.md).
+
 ## Project Overview
 The **AI Competitor Intelligence** system allows a user to provide competitor website URLs. The system periodically monitors permitted public webpages, collects relevant content and screenshots, compares new snapshots with previous snapshots, detects meaningful changes, uses AI/LLM analysis to interpret important changes, and presents the results through a dashboard and alerts.
 

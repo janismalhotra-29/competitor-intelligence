@@ -1,5 +1,7 @@
 # Technical Architecture
 
+> Written before the first version. For how it works today, see [how-it-works.md](../how-it-works.md).
+
 This document outlines the current technical architecture and the planned future structure for the AI Competitor Intelligence system.
 
 ## Current Stack
