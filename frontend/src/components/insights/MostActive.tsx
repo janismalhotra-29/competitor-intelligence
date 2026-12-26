@@ -41,7 +41,7 @@ export function MostActive({ competitors, changesMap, now }: MostActiveProps) {
             <a href={competitorHref(row.id)}>{row.name}</a>
             <b>{row.current}</b>
             <span className="race-track" aria-hidden="true">
-              <span style={{ width: `${(row.current / most) * 100}%`, background: colors[row.id].css, animationDelay: `${i * 0.08}s` }} />
+              <span style={{ width: `${(row.current / most) * 100}%`, background: colors[row.id], animationDelay: `${i * 0.08}s` }} />
             </span>
             <span className="muted" title={`${plural(row.before, 'change')} the month before`}>
               {comparison(row.current, row.before)}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
+import { useTheme } from '@/hooks/useTheme';
 import type { BarScene, SceneBar, SceneData } from './barScene';
 
 interface Bars3DProps {
@@ -14,6 +15,7 @@ interface Bars3DProps {
 }
 
 export function Bars3D({ data, description, onPick, fallback }: Bars3DProps) {
+  const { theme } = useTheme();
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<BarScene | null>(null);
   const latest = useRef({ data, onPick });
@@ -42,7 +44,8 @@ export function Bars3D({ data, description, onPick, fallback }: Bars3DProps) {
       scene.current?.destroy();
       scene.current = null;
     };
-  }, []);
+    // The scene takes its colors from the theme, so it is rebuilt when that changes
+  }, [theme]);
 
   if (state === 'unsupported') return <>{fallback}</>;
 

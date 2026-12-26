@@ -27,7 +27,7 @@ export function HeadToHead({ competitors, changesMap, pricingMap, now }: HeadToH
     return {
       competitor,
       name: domainOf(competitor.url),
-      color: colors[competitor.id].css,
+      color: colors[competitor.id],
       price: entryPrice(plans),
       features: new Set(plans.flatMap((p) => parseFeatures(p.features))).size,
       changes: recent.length,

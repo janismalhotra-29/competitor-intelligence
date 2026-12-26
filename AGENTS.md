@@ -17,7 +17,8 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 - Every scan writes a `Change` row, including "no change" ones. Filter by `hasChanges: true` whenever changes are counted or shown.
 - Never show data that was not observed on a competitor's page.
 - `frontend/src/lib/demo/` answers the same requests as the backend, for the public demo. Update it when an API response changes.
-- Each competitor keeps one color everywhere, from `competitorColors()`. Yellow highlights mean "changed".
+- Each competitor keeps one color everywhere, from `competitorColors()`. Red is used only for things that changed.
+- The look is an account book: ruled lines instead of boxes and cards, no gradients or glows. Colors are the variables at the top of `globals.css`.
 - 3D scenes live in `frontend/src/components/insights/barScene.ts`. Always give them a flat or text alternative.
 - Webhook URLs are secrets. Return `getPublicConfig()` from the API, never `getConfig()`.
 

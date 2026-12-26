@@ -47,7 +47,7 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
     const all = competitors.map((c) => ({
       id: c.id,
       name: domainOf(c.url),
-      color: colors[c.id].css,
+      color: colors[c.id],
       points: entryPriceSeries(priceHistoryMap[c.id] ?? [], main),
     }));
     return { series: all.filter((s) => s.points.length > 0), currency: main, left: all.filter((s) => s.points.length === 0) };

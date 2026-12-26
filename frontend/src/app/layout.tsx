@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/besley/wght.css';
 import '@xenon-kit/web/styles.css';
 import './globals.css';
 import { ClientProviders } from '@/components/providers/ClientProviders';
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 // Runs before the first paint so a dark-theme visitor never sees a light flash
 const themeScript = `(function(){var t;try{t=localStorage.getItem('${THEME_KEY}')}catch(e){}
-document.documentElement.dataset.theme=t==='light'?'light':'dark'})()`;
+document.documentElement.dataset.theme=t==='dark'?'dark':'light'})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

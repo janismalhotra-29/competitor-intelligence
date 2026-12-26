@@ -28,7 +28,7 @@ export function PriceTowers({ competitors, pricingMap }: PriceTowersProps) {
     const columns = Math.max(0, ...shown.map((p) => p.plans.length));
 
     const scene: SceneData = {
-      rows: shown.map(({ competitor }) => ({ id: competitor.id, label: domainOf(competitor.url), color: colors[competitor.id].hex })),
+      rows: shown.map(({ competitor }) => ({ id: competitor.id, label: domainOf(competitor.url), color: colors[competitor.id] })),
       columns: Array.from({ length: columns }, (_, i) => (i === 0 ? 'Cheapest' : i === 1 ? 'Next plan' : i === 2 ? 'Third plan' : '')),
       bars: shown.flatMap(({ competitor, plans }, row) =>
         plans.map((plan, col) => ({
@@ -37,6 +37,7 @@ export function PriceTowers({ competitors, pricingMap }: PriceTowersProps) {
           value: plan.money.amount / highest,
           title: `${domainOf(competitor.url)} ${plan.name}`,
           detail: `${formatMoney(plan.money)} a month`,
+          tag: formatMoney(plan.money),
         })),
       ),
     };
@@ -50,7 +51,7 @@ export function PriceTowers({ competitors, pricingMap }: PriceTowersProps) {
       <div className="stage-head">
         <div>
           <h2 id="towers-title">Prices side by side</h2>
-          <p>Taller costs more. Drag to turn it, or point at a tower for its price.</p>
+          <p>Every paid plan, per month. Drag to turn it.</p>
         </div>
       </div>
       <Bars3D

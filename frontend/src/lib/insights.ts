@@ -5,18 +5,15 @@ export const WEEK_MS = 7 * DAY_MS;
 
 /**
  * One color per competitor, kept for life: it follows the order they were added in.
- * This order stays distinguishable for color-blind viewers, so don't rearrange it.
+ * The colors are --c1 to --c8 in globals.css, in an order that stays distinguishable
+ * for color-blind viewers, so don't rearrange them.
  */
-const SCENE_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
-const OTHER_COLOR = '#8a94aa';
+const COLORS = 8;
+const OTHER_COLOR = 'var(--line-strong)';
 
-export type CompetitorColor = { css: string; hex: string };
-
-export function competitorColors(competitors: Competitor[]): Record<string, CompetitorColor> {
+export function competitorColors(competitors: Competitor[]): Record<string, string> {
   const byAge = [...competitors].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return Object.fromEntries(
-    byAge.map((c, i) => [c.id, i < SCENE_COLORS.length ? { css: `var(--c${i + 1})`, hex: SCENE_COLORS[i] } : { css: OTHER_COLOR, hex: OTHER_COLOR }]),
-  );
+  return Object.fromEntries(byAge.map((c, i) => [c.id, i < COLORS ? `var(--c${i + 1})` : OTHER_COLOR]));
 }
 
 const IMPACT: Record<string, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 };

@@ -30,7 +30,7 @@ export function ActivityStage({ competitors, snapshotsMap, changesMap, now, onOp
       new Date(now - (WEEKS - 1 - week) * WEEK_MS).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
     return {
-      rows: competitors.map((c) => ({ id: c.id, label: domainOf(c.url), color: colors[c.id].hex })),
+      rows: competitors.map((c) => ({ id: c.id, label: domainOf(c.url), color: colors[c.id] })),
       columns: Array.from({ length: WEEKS }, (_, week) => (week === WEEKS - 1 ? 'This week' : (WEEKS - 1 - week) % 4 === 0 ? dayOf(week) : '')),
       bars: activity.flatMap((weeks, row) =>
         weeks.map((week, col) => {

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 export type SceneRow = { id: string; label: string; color: string };
 export type SceneBar = {
@@ -10,32 +9,35 @@ export type SceneBar = {
   value: number;
   title: string;
   detail: string;
+  /** Written above the bar */
+  tag?: string;
   /** Passed back when the bar is clicked */
   pick?: { competitorId: string; changeId: string };
 };
 export type SceneData = { rows: SceneRow[]; columns: string[]; bars: SceneBar[] };
 
 type Hover = { bar: SceneBar; x: number; y: number } | null;
-type Entry = { mesh: THREE.Mesh<RoundedBoxGeometry, THREE.MeshStandardMaterial>; bar: SceneBar; from: number; to: number; start: number };
+type Entry = { mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshLambertMaterial>; bar: SceneBar; from: number; to: number; start: number };
 
 const MAX_HEIGHT = 3.6;
-const ROW_GAP = 1.55;
 const GROW_MS = 900;
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
-/** A turnable grid of bars. Plain three.js, so that React only has to pass data in. */
+/** A turnable grid of painted blocks on ruled paper.
+ * The narrow camera angle keeps the blocks parallel, like a technical drawing.
+ * Plain three.js, so that React only has to pass data in. */
 export class BarScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+  private readonly camera = new THREE.PerspectiveCamera(13, 1, 1, 400);
   private readonly controls: OrbitControls;
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2(9, 9);
   private readonly observers: { disconnect(): void }[] = [];
   private readonly stage = new THREE.Group();
   private readonly labels = document.createElement('div');
-  private anchors: { element: HTMLElement; position: THREE.Vector3 }[] = [];
+  private anchors: { element: HTMLElement; position: THREE.Vector3; entry?: string }[] = [];
   private entries = new Map<string, Entry>();
   private data: SceneData = { rows: [], columns: [], bars: [] };
   private hovered: Entry | null = null;
@@ -58,12 +60,17 @@ export class BarScene {
     this.labels.setAttribute('aria-hidden', 'true');
     host.append(this.renderer.domElement, this.labels);
 
-    this.scene.add(new THREE.HemisphereLight('#dfe8ff', '#1a2140', 1.5), this.stage);
-    const key = new THREE.DirectionalLight('#ffffff', 2.6);
-    key.position.set(6, 12, 9);
-    const rim = new THREE.DirectionalLight('#8fb4ff', 1.4);
-    rim.position.set(-9, 5, -8);
-    this.scene.add(key, rim);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    // Daylight from the upper left, so that every block has a light, a middle and a dark side
+    const sun = new THREE.DirectionalLight('#fff8ea', 2.1);
+    sun.position.set(-9, 15, 7);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.radius = 3;
+    Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 45 });
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#b9c8b8', 1.9), sun, this.stage);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     Object.assign(this.controls, {
@@ -76,7 +83,7 @@ export class BarScene {
       maxAzimuthAngle: 0.95,
       rotateSpeed: 0.6,
     });
-    this.controls.target.set(0, 0.35, 0);
+    this.controls.target.set(0, 1.25, 0);
     // Sideways drags turn the scene; up and down still scrolls the page on a phone
     this.renderer.domElement.style.touchAction = 'pan-y';
     this.controls.addEventListener('start', () => (this.touched = true));
@@ -103,7 +110,6 @@ export class BarScene {
     const sameShape = data.rows.map((r) => r.id).join() === this.data.rows.map((r) => r.id).join() && data.columns.length === this.data.columns.length;
     this.data = data;
     if (!sameShape) this.buildStage();
-    else this.updateLabels();
 
     const now = performance.now();
     const seen = new Set<string>();
@@ -119,12 +125,13 @@ export class BarScene {
         if (Math.abs(existing.to - to) > 1e-3) Object.assign(existing, { from: existing.mesh.scale.y, to, start: now });
         continue;
       }
-      const color = data.rows[bar.row].color;
+      const color = this.color(data.rows[bar.row].color);
       const mesh = new THREE.Mesh(
-        new RoundedBoxGeometry(0.66, 1, 0.66, 3, 0.07).translate(0, 0.5, 0),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, roughness: 0.38, metalness: 0.1 }),
+        new THREE.BoxGeometry(0.7, 1, 0.7).translate(0, 0.5, 0),
+        new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0 }),
       );
-      mesh.position.set(this.x(bar.col), 0.06, this.z(bar.row));
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.position.set(this.x(bar.col), 0, this.z(bar.row));
       mesh.scale.y = 0.001;
       this.stage.add(mesh);
       this.entries.set(id, { mesh, bar, from: 0.001, to, start: now + (this.calm ? -GROW_MS : bar.col * 45 + bar.row * 70) });
@@ -134,6 +141,7 @@ export class BarScene {
       this.dispose3D(entry.mesh);
       this.entries.delete(id);
     }
+    this.updateLabels();
     this.resize();
     this.loop();
   }
@@ -155,13 +163,23 @@ export class BarScene {
     this.labels.remove();
   }
 
+  /** Turns "var(--c1)" into the color it stands for in the current theme. */
+  private color(css: string) {
+    const name = css.match(/^var\((.+)\)$/)?.[1];
+    return name ? getComputedStyle(this.host).getPropertyValue(name).trim() : css;
+  }
+
   private x(col: number) {
     return (col - (this.data.columns.length - 1) / 2) * this.columnGap();
   }
 
-  /** A few columns stand further apart, so that their labels fit. */
+  /** A few columns stand further apart, so that their labels and price tags fit. */
   private columnGap() {
-    return this.data.columns.length <= 4 ? 1.9 : 1;
+    return this.data.columns.length <= 4 ? 3.4 : 1;
+  }
+
+  private rowGap() {
+    return this.data.columns.length <= 4 ? 2.1 : 1.55;
   }
 
   private length() {
@@ -169,7 +187,7 @@ export class BarScene {
   }
 
   private z(row: number) {
-    return (row - (this.data.rows.length - 1) / 2) * ROW_GAP;
+    return (row - (this.data.rows.length - 1) / 2) * this.rowGap();
   }
 
   private dispose3D(object: THREE.Object3D) {
@@ -188,33 +206,47 @@ export class BarScene {
 
   private buildStage() {
     this.clearStage();
-    const { rows } = this.data;
-    rows.forEach((row, i) => {
-      // A tinted track, so that quiet weeks still belong to someone
-      const track = new THREE.Mesh(
-        new THREE.BoxGeometry(this.length(), 0.06, 0.96),
-        new THREE.MeshStandardMaterial({ color: row.color, transparent: true, opacity: 0.2, roughness: 0.9 }),
-      );
-      track.position.set(0, 0.03, this.z(i));
-      this.stage.add(track);
-    });
+    const { rows, columns } = this.data;
+    const [length, depth] = [this.length(), rows.length * this.rowGap()];
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(length + 12, depth + 12).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.2 }));
+    floor.receiveShadow = true;
+    this.stage.add(floor);
+
+    // A ruled account page: a line per competitor, a column per week, a double margin in red
+    const rule = (width: number, height: number, x: number, z: number, color: string) => {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(width, height).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.color(color) }));
+      line.position.set(x, -0.01, z);
+      this.stage.add(line);
+    };
+    for (let i = 0; i <= rows.length; i++) rule(length, 0.035, 0, i * this.rowGap() - depth / 2, 'var(--line-strong)');
+    for (let i = 1; i <= columns.length; i++) rule(0.025, depth, i * this.columnGap() - (columns.length * this.columnGap()) / 2, 0, 'var(--line)');
+    for (const x of [0, 0.12]) rule(0.035, depth, x - length / 2, 0, 'var(--marker)');
     this.updateLabels();
   }
 
   private updateLabels() {
     const { rows, columns } = this.data;
     this.labels.replaceChildren();
-    const add = (text: string, className: string, position: THREE.Vector3) => {
+    const add = (text: string, className: string, position: THREE.Vector3, entry?: string) => {
       const element = document.createElement('span');
       element.textContent = text;
       element.className = className;
       this.labels.append(element);
-      this.anchors.push({ element, position });
+      this.anchors.push({ element, position, entry });
+      return element;
     };
     this.anchors = [];
-    rows.forEach((row, i) => add(row.label, 'scene-row', new THREE.Vector3(-this.length() / 2 - 0.3, 0.05, this.z(i))));
+    rows.forEach((row, i) => {
+      const swatch = document.createElement('i');
+      swatch.style.background = row.color;
+      add(row.label, 'scene-row', new THREE.Vector3(-this.length() / 2 - 0.45, 0, this.z(i))).append(swatch);
+    });
+    for (const bar of this.data.bars) {
+      if (bar.tag) add(bar.tag, 'scene-tag', new THREE.Vector3(this.x(bar.col), 0, this.z(bar.row)), `${rows[bar.row].id}:${bar.col}`);
+    }
     columns.forEach((label, i) => {
-      if (label) add(label, 'scene-column', new THREE.Vector3(this.x(i), 0, this.z(rows.length - 1) + 0.95));
+      if (label) add(label, 'scene-column', new THREE.Vector3(this.x(i), 0, this.z(rows.length - 1) + this.rowGap() / 2 + 0.2));
     });
   }
 
@@ -230,13 +262,17 @@ export class BarScene {
     if (!width || !height) return;
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
+    // In a narrow space the names need more of the left side; on a phone they are listed below instead
+    const namesShown = window.innerWidth > 768;
+    const shift = namesShown && width < 720 ? 55 : 0;
+    this.camera.setViewOffset(width, height, -shift, 0, width, height);
     this.camera.updateProjectionMatrix();
 
     const halfTan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     // Leaves room on the left for the names
-    const spread = Math.hypot(this.length(), this.data.rows.length * ROW_GAP) / 2 + (width < 640 ? 1.6 : 0.9);
+    const spread = Math.hypot(this.length(), this.data.rows.length * this.rowGap()) / 2 + (namesShown ? (width < 720 ? 1.3 : 0.9) : 1.1);
     const byWidth = spread / (halfTan * this.camera.aspect);
-    const byHeight = (this.data.rows.length * ROW_GAP * 0.6 + MAX_HEIGHT) / 2 / halfTan + 4;
+    const byHeight = (this.data.rows.length * this.rowGap() * 0.6 + MAX_HEIGHT * 1.25) / 2 / halfTan;
     this.distance = Math.max(byWidth, byHeight, 9);
     this.placeCamera(this.controls.getAzimuthalAngle(), this.controls.getPolarAngle());
     this.loop();
@@ -268,8 +304,10 @@ export class BarScene {
   private positionLabels() {
     const { clientWidth: width, clientHeight: height } = this.host;
     const point = new THREE.Vector3();
-    for (const { element, position } of this.anchors) {
-      point.copy(position).project(this.camera);
+    for (const { element, position, entry } of this.anchors) {
+      point.copy(position);
+      if (entry) point.y = this.entries.get(entry)?.mesh.scale.y ?? 0;
+      point.project(this.camera);
       element.style.transform = `translate(${((point.x + 1) / 2) * width}px, ${((1 - point.y) / 2) * height}px)`;
     }
   }
@@ -283,9 +321,9 @@ export class BarScene {
   }
 
   private highlight(entry: Entry | null) {
-    if (this.hovered && this.hovered !== entry) this.hovered.mesh.material.emissiveIntensity = 0.28;
+    if (this.hovered && this.hovered !== entry) this.hovered.mesh.material.emissiveIntensity = 0;
     this.hovered = entry;
-    if (entry) entry.mesh.material.emissiveIntensity = 0.75;
+    if (entry) entry.mesh.material.emissiveIntensity = 0.3;
     this.renderer.domElement.style.cursor = entry?.bar.pick ? 'pointer' : 'grab';
     this.loop();
   }

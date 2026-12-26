@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ArrowClockwise, Plus } from '@phosphor-icons/react';
 import { AddCompetitor } from './AddCompetitor';
-import { CompetitorCards } from './CompetitorCards';
+import { Ledger } from './Ledger';
 import { LatestChange } from './LatestChange';
 import { ActivityStage } from '@/components/insights/ActivityStage';
 import { MostActive } from '@/components/insights/MostActive';
@@ -102,7 +102,7 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
 
       <section className="block" aria-labelledby="competitors-title">
         <h2 id="competitors-title">Competitors</h2>
-        <CompetitorCards
+        <Ledger
           competitors={competitors}
           snapshotsMap={snapshotsMap}
           changesMap={changesMap}
