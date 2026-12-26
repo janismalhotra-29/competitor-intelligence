@@ -41,6 +41,12 @@ jobs:
       - name: Run backend unit tests
         run: npm test
 
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run backend browser tests
+        run: npm run test:browser
+
       - name: Build NestJS backend
         run: npm run build
 
@@ -68,6 +74,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run frontend tests
+        run: npm test
+
       - name: Build Next.js frontend
         run: npm run build
         env:
@@ -77,3 +86,9 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_DEMO: '1'
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Click through the demo in a browser
+        run: npm run test:e2e
