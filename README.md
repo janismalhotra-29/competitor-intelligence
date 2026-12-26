@@ -20,7 +20,7 @@ Companies change their prices and pages without telling anyone. This app watches
 - **Tracks prices over time** and compares plans and features between competitors.
 - **Tells your team** through Slack or Discord, with a digest every Monday.
 
-It works without an OpenAI key too. Summaries are then clearly labelled as samples, and nothing is invented.
+It works without an OpenAI key too. You then see how much changed and the exact words, but no written summary.
 
 ## Try it
 

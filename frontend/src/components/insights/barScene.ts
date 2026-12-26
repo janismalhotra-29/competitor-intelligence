@@ -21,6 +21,11 @@ type Entry = { mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshLambertMaterial>; b
 
 const MAX_HEIGHT = 3.6;
 const GROW_MS = 900;
+// Where the view starts, and how far it sways to each side
+const POLAR = 1.06;
+const SWAY_CENTER = -0.55;
+const SWAY = 0.28;
+const LABEL_ROOM = 0.4;
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -103,7 +108,7 @@ export class BarScene {
     });
     view.observe(host);
     this.observers.push(resize, view);
-    this.placeCamera(-0.55, 1.06);
+    this.placeCamera(SWAY_CENTER, POLAR);
   }
 
   setData(data: SceneData) {
@@ -143,7 +148,9 @@ export class BarScene {
     }
     this.updateLabels();
     this.resize();
-    this.loop();
+    // Out of view nothing is animated, but the picture must not stay behind the data
+    if (this.visible) this.loop();
+    else this.draw(now);
   }
 
   turn(direction: -1 | 1) {
@@ -257,6 +264,15 @@ export class BarScene {
     this.camera.lookAt(this.controls.target);
   }
 
+  /** How far the drawing reaches above or below its middle while it sways, including room for the labels. */
+  private heightInView() {
+    const [halfLength, halfDepth] = [this.length() / 2, (this.data.rows.length * this.rowGap()) / 2];
+    const { y: middle } = this.controls.target;
+    const turn = Math.sin(SWAY_CENTER - SWAY) * -1;
+    const front = Math.cos(POLAR) * (halfLength * turn + halfDepth * Math.cos(SWAY_CENTER - SWAY));
+    return Math.max(front + middle * Math.sin(POLAR), front + (MAX_HEIGHT - middle) * Math.sin(POLAR)) + LABEL_ROOM;
+  }
+
   private resize() {
     const { clientWidth: width, clientHeight: height } = this.host;
     if (!width || !height) return;
@@ -272,7 +288,7 @@ export class BarScene {
     // Leaves room on the left for the names
     const spread = Math.hypot(this.length(), this.data.rows.length * this.rowGap()) / 2 + (namesShown ? (width < 720 ? 1.3 : 0.9) : 1.1);
     const byWidth = spread / (halfTan * this.camera.aspect);
-    const byHeight = (this.data.rows.length * this.rowGap() * 0.6 + MAX_HEIGHT * 1.25) / 2 / halfTan;
+    const byHeight = this.heightInView() / halfTan;
     this.distance = Math.max(byWidth, byHeight, 9);
     this.placeCamera(this.controls.getAzimuthalAngle(), this.controls.getPolarAngle());
     this.loop();
@@ -293,7 +309,7 @@ export class BarScene {
     }
     // A slow sway shows that this is 3D. It stops for good once someone takes hold of it.
     const swaying = !this.calm && !this.touched && !this.hovered;
-    if (swaying) this.placeCamera(-0.55 + Math.sin(now / 5200) * 0.28, 1.06);
+    if (swaying) this.placeCamera(SWAY_CENTER + Math.sin(now / 5200) * SWAY, POLAR);
     else if (this.controls.update()) moving = true;
 
     this.renderer.render(this.scene, this.camera);

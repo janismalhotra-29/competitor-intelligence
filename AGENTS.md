@@ -9,7 +9,7 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 - **Frontend:** Next.js + TypeScript
 - **Backend:** NestJS + TypeScript, Prisma + SQLite
 - **Crawling:** `fetch` + cheerio for page text, Playwright for screenshots and for pages that need JavaScript
-- **AI:** OpenAI, model set by `OPENAI_MODEL`, with a clearly labelled mock when no API key is set
+- **AI:** OpenAI, model set by `OPENAI_MODEL`, and without a key only the size of a change is reported
 
 *(Note: Competitors, crawling, snapshots, change detection, AI analysis, alerts, webhooks, pricing, screenshots, battlecard and digest are all built. Read `backend/src/` before adding anything new.)*
 

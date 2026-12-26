@@ -49,9 +49,14 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
       name: domainOf(c.url),
       color: colors[c.id],
       points: entryPriceSeries(priceHistoryMap[c.id] ?? [], main),
+      hasRecords: (priceHistoryMap[c.id] ?? []).length > 0,
     }));
     return { series: all.filter((s) => s.points.length > 0), currency: main, left: all.filter((s) => s.points.length === 0) };
   }, [competitors, priceHistoryMap]);
+
+  const noPriceYet = left.filter((s) => !s.hasRecords);
+  const notComparable = left.filter((s) => s.hasRecords);
+  const names = (list: typeof left) => list.map((s) => s.name).join(', ');
 
   const narrow = width < 560;
   const pad = narrow ? { ...PAD, right: 48 } : PAD;
@@ -154,7 +159,8 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
           ))}
         </p>
       )}
-      {series.length > 0 && left.length > 0 && <p className="muted">Not shown, because there is no price in the same currency: {left.map((s) => s.name).join(', ')}.</p>}
+      {series.length > 0 && noPriceYet.length > 0 && <p className="muted">No price saved yet: {names(noPriceYet)}. A line starts with the first check that finds one.</p>}
+      {series.length > 0 && notComparable.length > 0 && <p className="muted">Not shown, because there is no price in the same currency: {names(notComparable)}.</p>}
     </section>
   );
 }

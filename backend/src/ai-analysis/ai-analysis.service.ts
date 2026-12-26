@@ -22,7 +22,7 @@ export class AiAnalysisService {
   ) {
     this.openai = createOpenAiClient();
     if (!this.openai) {
-      this.logger.warn('OPENAI_API_KEY is not set. Using grounded mock AI analysis for development.');
+      this.logger.warn('OPENAI_API_KEY is not set, so changes get no written summary.');
     }
   }
 
@@ -67,8 +67,8 @@ export class AiAnalysisService {
         analysisText = 'AI Analysis failed due to an API error.';
       }
     } else {
-      this.logger.log('Running grounded mock AI analysis...');
-      analysisText = `MOCK ANALYSIS: Page text modified (approx ${changedChars} characters added or removed). Real AI summarization requires a configured OPENAI_API_KEY.`;
+      this.logger.log('No OpenAI key, so only the size of the change is reported');
+      analysisText = `About ${changedChars} characters of text were added or removed. Add an OpenAI key to get a written summary.`;
       significance = changedChars > 500 ? 'MEDIUM' : 'LOW';
     }
 
