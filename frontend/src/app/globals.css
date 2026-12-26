@@ -308,6 +308,13 @@ html body {
     margin-left: auto;
   }
 
+  .demo-note {
+    padding: 0.625rem 1.5rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+
   /* Page frame */
   .page {
     max-width: 76rem;

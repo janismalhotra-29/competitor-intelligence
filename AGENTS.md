@@ -16,6 +16,7 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 ## Things to know
 - Every scan writes a `Change` row, including "no change" ones. Filter by `hasChanges: true` whenever changes are counted or shown.
 - Never show data that was not observed on a competitor's page.
+- `frontend/src/lib/demo/` answers the same requests as the backend, for the public demo. Update it when an API response changes.
 - Webhook URLs are secrets. Return `getPublicConfig()` from the API, never `getConfig()`.
 
 ## Architecture & Principles

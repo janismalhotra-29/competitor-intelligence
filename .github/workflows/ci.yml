@@ -72,3 +72,8 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001
+
+      - name: Build the live demo
+        run: npm run build
+        env:
+          NEXT_PUBLIC_DEMO: '1'

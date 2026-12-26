@@ -18,3 +18,4 @@ backend/uploads/
 integrations.json
 backend/prisma/integrations.json
 
+out/

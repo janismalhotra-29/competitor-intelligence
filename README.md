@@ -9,6 +9,17 @@
 
 A full-stack app that watches competitors' public web pages. It checks each page nightly, saves the text and a screenshot, pinpoints what changed, summarises the change with AI, and reports it through a dashboard, Slack/Discord alerts and a weekly digest.
 
+![Overview: the latest change with a before and after slider, competitor cards and recent activity](docs/overview.png)
+
+<details>
+<summary>See what changed on a page</summary>
+
+![The exact words and prices that were removed and added](docs/what-changed.png)
+
+</details>
+
+*Pictures show the built-in demo, which uses invented companies.*
+
 ---
 
 ## 🌟 Key Capabilities & Features
@@ -128,6 +139,16 @@ npm install
 npm run dev
 ```
 Frontend runs on **`http://localhost:3000`**.
+
+---
+
+## 🌐 Live Demo Mode
+
+The dashboard can be built as a demo with sample data. It needs no backend, database or API key, and visitors cannot change anything for others.
+
+To host it free on Vercel: import this repository, set **Root Directory** to `frontend`, add the environment variable `NEXT_PUBLIC_DEMO` = `1`, and deploy.
+
+To try it locally, put `NEXT_PUBLIC_DEMO=1` in `frontend/.env.local` and run `npm run dev`.
 
 ---
 

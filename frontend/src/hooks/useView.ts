@@ -4,7 +4,9 @@ export const VIEWS = ['overview', 'changes', 'compare', 'digest'] as const;
 export type View = (typeof VIEWS)[number];
 export type Route = { view: View; competitorId?: undefined } | { view: 'competitor'; competitorId: string };
 
-export const competitorHref = (id: string) => `#competitor/${id}`;
+const COMPETITOR_PREFIX = 'competitor-';
+
+export const competitorHref = (id: string) => `#competitor-${id}`;
 
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange);
@@ -12,8 +14,8 @@ function subscribe(onChange: () => void) {
 }
 
 function parse(hash: string): Route {
-  const [name, id] = hash.replace(/^#/, '').split('/');
-  if (name === 'competitor' && id) return { view: 'competitor', competitorId: id };
+  const name = hash.replace(/^#/, '');
+  if (name.startsWith(COMPETITOR_PREFIX)) return { view: 'competitor', competitorId: name.slice(COMPETITOR_PREFIX.length) };
   return { view: VIEWS.find((view) => view === name) ?? 'overview' };
 }
 

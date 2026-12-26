@@ -2,17 +2,20 @@ import { API_URL } from '@/lib/api';
 import { CompareSlider } from '@/components/ui/CompareSlider';
 import { Impact } from '@/components/ui/Impact';
 import { describeChange, domainOf, timeAgo } from '@/lib/format';
-import type { Change, Competitor } from '@/types';
+import type { Change, Competitor, Snapshot } from '@/types';
 
 interface LatestChangeProps {
   competitor: Competitor;
   change: Change;
+  snapshots: Snapshot[];
   onOpen: () => void;
 }
 
-const screenshot = (id: string) => `${API_URL}/snapshots/${id}/screenshot`;
+export function LatestChange({ competitor, change, snapshots, onOpen }: LatestChangeProps) {
+  const screenshotOf = (id?: string | null) => snapshots.find((s) => s.id === id)?.screenshotUrl;
+  const before = screenshotOf(change.oldSnapshotId);
+  const after = screenshotOf(change.newSnapshotId);
 
-export function LatestChange({ competitor, change, onOpen }: LatestChangeProps) {
   return (
     <section className="latest" aria-labelledby="latest-title">
       <div className="latest-text">
@@ -26,9 +29,7 @@ export function LatestChange({ competitor, change, onOpen }: LatestChangeProps) 
           See what changed
         </button>
       </div>
-      {change.oldSnapshotId && (
-        <CompareSlider key={change.id} before={screenshot(change.oldSnapshotId)} after={screenshot(change.newSnapshotId)} />
-      )}
+      {before && after && <CompareSlider key={change.id} before={API_URL + before} after={API_URL + after} />}
     </section>
   );
 }

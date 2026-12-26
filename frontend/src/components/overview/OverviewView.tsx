@@ -83,7 +83,12 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
       </div>
 
       {latest && (
-        <LatestChange competitor={latest.competitor} change={latest.change} onOpen={() => onOpenChange(latest.competitor.id, latest.change.id)} />
+        <LatestChange
+          competitor={latest.competitor}
+          change={latest.change}
+          snapshots={snapshotsMap[latest.competitor.id] ?? []}
+          onOpen={() => onOpenChange(latest.competitor.id, latest.change.id)}
+        />
       )}
 
       <section className="block" aria-labelledby="competitors-title">

@@ -121,6 +121,12 @@ export default function Home() {
         }
       />
 
+      {process.env.NEXT_PUBLIC_DEMO === '1' && (
+        <p className="demo-note">
+          Live demo with invented companies. Try <b>Check now</b> on ridgeline.example. Nothing you do here is saved.
+        </p>
+      )}
+
       <main className="page">
         {queries.error && !isEmpty && (
           <div className="notice" role="alert">
