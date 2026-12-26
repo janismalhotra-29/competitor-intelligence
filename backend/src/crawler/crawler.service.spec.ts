@@ -1,19 +1,22 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
 import * as dns from 'dns';
+import { BrowserService } from '../browser/browser.service.js';
 import { CrawlerService } from './crawler.service.js';
 
 describe('CrawlerService', () => {
   let service: CrawlerService;
+  const withPage = vi.fn();
 
   beforeEach(async () => {
     vi.spyOn(dns.promises, 'lookup').mockResolvedValue([{ address: '93.184.216.34', family: 4 }] as any);
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [CrawlerService],
+      providers: [CrawlerService, { provide: BrowserService, useValue: { withPage } }],
     }).compile();
 
     service = module.get<CrawlerService>(CrawlerService);
+    withPage.mockReset();
   });
 
   it('should be defined', () => {
@@ -56,6 +59,42 @@ describe('CrawlerService', () => {
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+
+  describe('pages that are built in the browser', () => {
+    const shell = '<html><head><title>App</title></head><body><div id="root"></div><script src="/app.js"></script></body></html>';
+    const crawl = async (html: string) => {
+      const fetchSpy = vi
+        .spyOn(global, 'fetch')
+        .mockImplementation(async (url) =>
+          String(url).includes('robots.txt') ? new Response('', { status: 404 }) : new Response(html, { status: 200, headers: { 'content-type': 'text/html' } }),
+        );
+      try {
+        return await service.crawlPublicPage('https://example.com');
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    };
+
+    it('should be opened in a browser when their HTML has almost no text', async () => {
+      withPage.mockResolvedValue('<html><head><title>App</title></head><body><h1>Pro</h1><p>$29 a month</p></body></html>');
+      const result = await crawl(shell);
+      expect(result.extractedText).toBe('Pro\n$29 a month');
+      expect(result.metadata?.readWith).toBe('browser');
+    });
+
+    it('should fail rather than save an empty page when the browser cannot open them', async () => {
+      withPage.mockRejectedValue(new Error('no browser'));
+      const result = await crawl(shell);
+      expect(result.status).toBe('FAILED');
+      expect(result.metadata?.error).toContain('needs a browser');
+    });
+
+    it('should not use the browser for a short page without scripts, or a page with enough text', async () => {
+      await crawl('<html><body>Short page</body></html>');
+      await crawl(`<html><body>${'Words '.repeat(60)}<script></script></body></html>`);
+      expect(withPage).not.toHaveBeenCalled();
+    });
   });
 
   it('should immediately reject SSRF attempts to localhost/private IP', async () => {

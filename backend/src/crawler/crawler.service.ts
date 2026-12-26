@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as cheerio from 'cheerio';
+import { BrowserService } from '../browser/browser.service.js';
 import { validatePublicUrl } from '../common/url-validator.js';
+import { isPathAllowed, parseRobots, type RobotsRule } from './robots.js';
 
 export interface CrawlResult {
   url: string;
@@ -12,13 +14,16 @@ export interface CrawlResult {
 }
 
 interface RobotsCacheEntry {
-  disallowedPaths: string[];
+  rules: RobotsRule[];
   expiresAt: number;
 }
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MB limit
 const MIN_DOMAIN_REQUEST_INTERVAL_MS = 1000; // 1 second rate limit per domain
 const ROBOTS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour cache
+// With less text than this, a page that runs scripts is probably built in the browser
+const MIN_STATIC_TEXT = 200;
+const RENDER_WAIT_MS = 5000;
 const BLOCK_ELEMENTS =
   'address, article, aside, blockquote, button, dd, div, dt, fieldset, figcaption, footer, form, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, option, p, pre, section, table, td, th, tr, ul';
 
@@ -27,6 +32,8 @@ export class CrawlerService {
   private readonly logger = new Logger(CrawlerService.name);
   private readonly lastDomainRequestTimes = new Map<string, number>();
   private readonly robotsCache = new Map<string, RobotsCacheEntry>();
+
+  constructor(private readonly browser: BrowserService) {}
 
   async crawlPublicPage(url: string): Promise<CrawlResult> {
     const timestamp = new Date();
@@ -124,41 +131,22 @@ export class CrawlerService {
         return this.createFailedResult(url, timestamp, { error: 'Response body exceeds size limit' });
       }
 
-      const $ = cheerio.load(html);
-
-      const pageTitle = $('title').text()?.trim() || null;
-
-      $('script, style, noscript, iframe, img, svg, video, audio, link, meta').remove();
-
-      // Whitespace inside the HTML source is not meaningful; block boundaries are.
-      // Keeping one line per block lets change detection pinpoint what was edited.
-      $('body')
-        .find('*')
-        .addBack()
-        .contents()
-        .each((_, node) => {
-          if (node.type === 'text') node.data = node.data.replace(/\s+/g, ' ');
-        });
-      $('br').replaceWith('\n');
-      $(BLOCK_ELEMENTS).before('\n').after('\n');
-
-      const extractedText =
-        $('body')
-          .text()
-          .split('\n')
-          .map((line) => line.replace(/\s+/g, ' ').trim())
-          .filter(Boolean)
-          .join('\n') || null;
-
-      const metadata: Record<string, string> = {};
-      // Re-read meta tags from original html if needed, or basic info
-      metadata['contentLength'] = String(html.length);
+      let page = this.readHtml(html);
+      const needsBrowser = page.hasScripts && (page.extractedText?.length ?? 0) < MIN_STATIC_TEXT;
+      if (needsBrowser) {
+        const rendered = await this.renderHtml(url);
+        // Saving the near-empty page instead would look as if everything on it had been removed
+        if (!rendered) {
+          return this.createFailedResult(url, timestamp, { error: 'This page needs a browser, and it could not be opened in one' });
+        }
+        page = this.readHtml(rendered);
+      }
 
       return {
         url,
-        pageTitle,
-        extractedText,
-        metadata,
+        pageTitle: page.pageTitle,
+        extractedText: page.extractedText,
+        metadata: { contentLength: String(html.length), readWith: needsBrowser ? 'browser' : 'fetch' },
         status: 'SUCCESS',
         capturedAt: timestamp,
       };
@@ -171,6 +159,54 @@ export class CrawlerService {
 
       this.logger.error(`Error crawling ${url}: ${error?.message}`);
       return this.createFailedResult(url, timestamp, { error: error?.message || 'Crawl failed' });
+    }
+  }
+
+  /** Title and visible text, with one line per block so that change detection can pinpoint an edit. */
+  private readHtml(html: string) {
+    const $ = cheerio.load(html);
+    const pageTitle = $('title').first().text().trim() || null;
+    const hasScripts = $('script').length > 0;
+
+    $('script, style, noscript, iframe, img, svg, video, audio, link, meta').remove();
+
+    // Whitespace inside the HTML source is not meaningful; block boundaries are
+    $('body')
+      .find('*')
+      .addBack()
+      .contents()
+      .each((_, node) => {
+        if (node.type === 'text') node.data = node.data.replace(/\s+/g, ' ');
+      });
+    $('br').replaceWith('\n');
+    $(BLOCK_ELEMENTS).before('\n').after('\n');
+
+    const extractedText =
+      $('body')
+        .text()
+        .split('\n')
+        .map((line) => line.replace(/\s+/g, ' ').trim())
+        .filter(Boolean)
+        .join('\n') || null;
+
+    return { pageTitle, extractedText, hasScripts };
+  }
+
+  /** The page after its scripts have run, or null when it can't be opened. */
+  private async renderHtml(url: string): Promise<string | null> {
+    this.logger.log(`Little text in the HTML of ${url}, opening it in a browser`);
+    try {
+      return await this.browser.withPage(url, async (page) => {
+        // A page that really is short never gets there, and is then read as it is
+        await page
+          .waitForFunction((min) => document.body.innerText.length >= min, MIN_STATIC_TEXT, { timeout: RENDER_WAIT_MS })
+          .catch(() => {});
+        const html = await page.content();
+        return html.length > MAX_BODY_BYTES ? null : html;
+      });
+    } catch (error: any) {
+      this.logger.warn(`Could not open ${url} in a browser: ${error?.message}`);
+      return null;
     }
   }
 
@@ -193,50 +229,26 @@ export class CrawlerService {
 
     let entry = this.robotsCache.get(origin);
     if (!entry || entry.expiresAt < now) {
-      const disallowedPaths: string[] = [];
+      let rules: RobotsRule[] = [];
       try {
-        const robotsUrl = `${origin}/robots.txt`;
-        const res = await fetch(robotsUrl, {
+        const res = await fetch(`${origin}/robots.txt`, {
           method: 'GET',
           headers: { 'User-Agent': 'Mozilla/5.0' },
           signal: AbortSignal.timeout(3000),
         });
-
-        if (res.ok) {
-          const text = await res.text();
-          const lines = text.split('\n').map((l) => l.trim());
-          let isTargetAgent = false;
-
-          for (const line of lines) {
-            if (line.toLowerCase().startsWith('user-agent:')) {
-              const agent = line.split(':')[1]?.trim().toLowerCase();
-              isTargetAgent = agent === '*' || agent.includes('bot') || agent.includes('mozilla');
-            } else if (isTargetAgent && line.toLowerCase().startsWith('disallow:')) {
-              const path = line.split(':')[1]?.trim();
-              if (path && path.length > 0) {
-                disallowedPaths.push(path);
-              }
-            }
-          }
-        }
+        if (res.ok) rules = parseRobots(await res.text());
       } catch {
         // If robots.txt cannot be fetched, default to permissive (standard web practice)
       }
 
       entry = {
-        disallowedPaths,
+        rules,
         expiresAt: now + ROBOTS_CACHE_TTL_MS,
       };
       this.robotsCache.set(origin, entry);
     }
 
-    const currentPath = url.pathname;
-    for (const disallowed of entry.disallowedPaths) {
-      if (disallowed === '/') return false;
-      if (currentPath.startsWith(disallowed)) return false;
-    }
-
-    return true;
+    return isPathAllowed(entry.rules, url.pathname + url.search);
   }
 
   private createFailedResult(

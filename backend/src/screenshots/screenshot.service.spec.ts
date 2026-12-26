@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { BrowserService } from '../browser/browser.service.js';
 import { ScreenshotService } from './screenshot.service.js';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -9,7 +10,7 @@ describe('ScreenshotService', () => {
   const storageDir = path.resolve(process.cwd(), 'uploads', 'screenshots');
 
   beforeEach(() => {
-    service = new ScreenshotService();
+    service = new ScreenshotService(new BrowserService());
   });
 
   it('should be defined', () => {
