@@ -1,58 +1,66 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play } from '@phosphor-icons/react';
+import { ArrowLeft, Pause, Play } from '@phosphor-icons/react';
+import { Sparkbars } from '@/components/insights/Sparkbars';
 import { competitorHref } from '@/hooks/useView';
 import { describeChange, domainOf, plural, timeAgo } from '@/lib/format';
 import { DAY_MS, WEEK_MS, changesBetween, competitorColors, entryPrice, formatMoney } from '@/lib/insights';
 import type { Change, Competitor, PricingPlan } from '@/types';
-import { Block } from './Block';
-import { OrbitField, RINGS, ringFor, ringSize } from './orbitField';
+import { ringFor } from './orbit';
+import type { OrbitScene } from './orbitScene';
 
-/** More than this would not fit around the middle */
-const MOST_SHOWN = 8;
-const LEAVE_MS = 520;
+/** More than this would not fit around the middle. The list has everyone. */
+const MOST_ON_TABLE = 8;
+const LEAVE_MS = 620;
 
 interface IntroProps {
   competitors: Competitor[];
   changesMap: Record<string, Change[]>;
   pricingMap: Record<string, PricingPlan[]>;
+  /** The closing animation starts */
+  onLeave: () => void;
   onClose: () => void;
 }
 
 const prefersCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The opening screen: you in the middle, with your competitors moving around you. */
-export function Intro({ competitors, changesMap, pricingMap, onClose }: IntroProps) {
+/** The opening screen: you in the middle of a table, your competitors around you, and the whole list one click away. */
+export function Intro({ competitors, changesMap, pricingMap, onLeave, onClose }: IntroProps) {
   const [now] = useState(() => Date.now());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [aside, setAside] = useState<string[]>([]);
   const [paused, setPaused] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [flat, setFlat] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const host = useRef<HTMLDivElement>(null);
-  const tether = useRef<SVGLineElement>(null);
-  const field = useRef<OrbitField | null>(null);
+  const labels = useRef<HTMLDivElement>(null);
+  const you = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const scene = useRef<OrbitScene | null>(null);
   const dragging = useRef(false);
 
   // Set once: the lists refresh in the background, and nobody should jump while being watched
-  const [shown] = useState(() => {
+  const [rows] = useState(() => {
     const colors = competitorColors(competitors);
-    const rows = competitors
+    const all = competitors
       .map((c) => ({
         id: c.id,
         domain: domainOf(c.url),
         color: colors[c.id],
+        changes: changesMap[c.id] ?? [],
         count: changesBetween(changesMap[c.id] ?? [], now - 30 * DAY_MS, now).length,
         price: entryPrice(pricingMap[c.id] ?? []),
         latest: (changesMap[c.id] ?? []).find((change) => change.hasChanges),
       }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, MOST_SHOWN);
-    const most = Math.max(1, ...rows.map((row) => row.count));
-    return rows.map((row) => ({ ...row, ring: ringFor(row.count, most), height: 14 + (row.count / most) * 46 }));
+      .sort((a, b) => b.count - a.count);
+    const most = Math.max(1, ...all.map((row) => row.count));
+    return all.map((row) => ({ ...row, ring: ringFor(row.count, most) }));
   });
+  const onTable = rows.slice(0, MOST_ON_TABLE);
+  const showsList = listOpen || flat;
 
   useEffect(() => {
     const element = dialog.current;
@@ -62,30 +70,42 @@ export function Intro({ competitors, changesMap, pricingMap, onClose }: IntroPro
   }, []);
 
   useEffect(() => {
-    if (!host.current || !tether.current) return;
-    const element = host.current;
-    const measure = new ResizeObserver(() => setSize({ width: element.clientWidth, height: element.clientHeight }));
-    measure.observe(element);
-    field.current = new OrbitField(element, tether.current, shown, prefersCalm(), {
-      onMode: (id, isAside) => setAside((list) => (isAside ? [...list.filter((x) => x !== id), id] : list.filter((x) => x !== id))),
-      onDrag: (id) => {
-        dragging.current = id !== null;
-        if (id) setSelectedId(id);
-      },
-    });
+    let active = true;
+    import('./orbitScene')
+      .then(({ OrbitScene }) => {
+        if (!active || !host.current || !labels.current || !you.current) return;
+        const items = rows.slice(0, MOST_ON_TABLE).map(({ id, ring, count, color }) => ({ id, ring, changes: count, color }));
+        scene.current = new OrbitScene(host.current, labels.current, you.current, items, prefersCalm(), {
+          onAside: (id, isAside) => setAside((ids) => (isAside ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id))),
+          onDrag: (id) => {
+            dragging.current = id !== null;
+            if (id) setSelectedId(id);
+          },
+        });
+      })
+      // Without 3D the list says the same
+      .catch(() => active && setFlat(true));
     return () => {
-      measure.disconnect();
-      field.current?.destroy();
+      active = false;
+      scene.current?.destroy();
+      scene.current = null;
     };
-  }, [shown]);
+  }, [rows]);
 
-  useEffect(() => field.current?.setPaused(paused), [paused]);
+  useEffect(() => scene.current?.setPaused(paused), [paused]);
+
+  useEffect(() => {
+    if (!listOpen) return scene.current?.showList(null);
+    const slots = [...(list.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])];
+    scene.current?.showList(new Map(slots.map((slot) => [slot.dataset.slot ?? '', slot])));
+  }, [listOpen]);
 
   const leave = () => {
     if (leaving) return;
     if (prefersCalm()) return onClose();
     setLeaving(true);
-    field.current?.leave();
+    onLeave();
+    scene.current?.leave();
     setTimeout(onClose, LEAVE_MS);
   };
 
@@ -93,21 +113,20 @@ export function Intro({ competitors, changesMap, pricingMap, onClose }: IntroPro
     () => competitors.filter((c) => changesBetween(changesMap[c.id] ?? [], now - WEEK_MS, now).length > 0).length,
     [competitors, changesMap, now],
   );
-  const selected = shown.find((row) => row.id === selectedId);
-  const ring = ringSize(size.width, size.height);
-  const hidden = competitors.length - shown.length;
+  const selected = onTable.find((row) => row.id === selectedId);
 
   return (
     <dialog
       ref={dialog}
       tabIndex={-1}
-      className={`intro${leaving ? ' intro-leaving' : ''}`}
+      className={`intro tone${leaving ? ' intro-leaving' : ''}`}
       aria-labelledby="intro-title"
       onCancel={(e) => {
         e.preventDefault();
         leave();
       }}
     >
+      <div className="intro-canvas" ref={host} aria-hidden="true" />
       <div className="intro-page">
         <header className="intro-head">
           <h1 id="intro-title">
@@ -115,30 +134,50 @@ export function Intro({ competitors, changesMap, pricingMap, onClose }: IntroPro
               ? `${movedThisWeek} of your ${plural(competitors.length, 'competitor')} moved this week`
               : 'Your competitors were quiet this week'}
           </h1>
-          <p>The closer and taller a block, the more its page changed in the last 30 days.</p>
+          <p>Every coin is a change in the last 30 days. {showsList ? 'The busiest come first.' : 'The busiest stand closest to you.'}</p>
         </header>
 
-        <div className="orbit" ref={host}>
-          <svg className="orbit-rings" aria-hidden="true">
-            {RINGS.map((share) => (
-              <ellipse key={share} rx={ring.x * share} ry={ring.y * share} pathLength={1} />
+        {showsList ? (
+          <ul className="pop-list" ref={list}>
+            {rows.map((row, i) => (
+              <li key={row.id} style={{ '--own': row.color, '--order': i } as React.CSSProperties}>
+                <span className="pop-slot" data-slot={row.id} aria-hidden="true">
+                  {(flat || i >= MOST_ON_TABLE) && <i />}
+                </span>
+                <a className="pop-card" href={competitorHref(row.id)} onClick={onClose}>
+                  <span className="pop-name">
+                    <b>{row.domain}</b>
+                    <span>{row.count > 0 ? `${plural(row.count, 'change')} in 30 days` : 'No changes in 30 days'}</span>
+                  </span>
+                  <span className="pop-latest">
+                    {row.latest ? `${describeChange(row.latest)} (${timeAgo(row.latest.detectedAt)})` : 'Nothing has changed so far.'}
+                  </span>
+                  <Sparkbars changes={row.changes} color={row.color} now={now} />
+                  <span className="pop-price">
+                    <b>{row.price ? formatMoney(row.price) : 'No price'}</b>
+                    <span>{row.price ? 'a month' : 'saved yet'}</span>
+                  </span>
+                </a>
+              </li>
             ))}
-            <line ref={tether} x1="0" y1="0" x2="0" y2="0" />
-          </svg>
-          <div className="orbit-you">
-            <b>You</b>
-            <Block height={40} color="var(--btn)" />
-          </div>
-          {shown.map((row) => (
+          </ul>
+        ) : (
+          <div />
+        )}
+
+        <div className="orbit-labels" ref={labels} hidden={showsList}>
+          <button type="button" className="orbit-you" ref={you} onClick={() => setListOpen(true)} aria-label="You. Show everyone">
+            You
+          </button>
+          {onTable.map((row) => (
             <button
               key={row.id}
               type="button"
               data-orbit={row.id}
-              className={`orbit-item${aside.includes(row.id) ? ' orbit-aside' : ''}`}
+              className="orbit-item"
               aria-pressed={selectedId === row.id}
               onClick={() => !dragging.current && setSelectedId(selectedId === row.id ? null : row.id)}
             >
-              <Block height={row.height} color={row.color} />
               <b>{row.domain}</b>
               <span>{plural(row.count, 'change')}</span>
             </button>
@@ -147,18 +186,16 @@ export function Intro({ competitors, changesMap, pricingMap, onClose }: IntroPro
 
         <footer className="intro-foot">
           <div className="intro-facts" aria-live="polite">
-            {selected ? (
+            {showsList ? (
+              <p>Choose a competitor to open its page.</p>
+            ) : selected ? (
               <>
                 <p>
                   <b>{selected.domain}</b> {selected.price ? `starts at ${formatMoney(selected.price)} a month. ` : 'has no price saved yet. '}
                   {selected.latest ? `${describeChange(selected.latest)} (${timeAgo(selected.latest.detectedAt)})` : 'No changes found so far.'}
                 </p>
                 <p>
-                  <button
-                    type="button"
-                    className="link-btn"
-                    onClick={() => field.current?.setAside(selected.id, !aside.includes(selected.id))}
-                  >
+                  <button type="button" className="link-btn" onClick={() => scene.current?.setAside(selected.id, !aside.includes(selected.id))}>
                     {aside.includes(selected.id) ? 'Bring it back' : 'Set it aside'}
                   </button>
                   <a className="link-btn" href={competitorHref(selected.id)} onClick={onClose}>
@@ -167,19 +204,34 @@ export function Intro({ competitors, changesMap, pricingMap, onClose }: IntroPro
                 </p>
               </>
             ) : (
-              <p>
-                Drag a competitor to the side to set it aside, or click one to see its numbers.
-                {hidden > 0 && ` ${plural(hidden, 'more', 'more')} in the dashboard.`}
-              </p>
+              <p>Drag a stack off the table to set it aside, or click one to see its numbers.</p>
             )}
           </div>
           <div className="intro-actions">
-            <button type="button" className="icon-btn" onClick={() => setPaused(!paused)} aria-label={paused ? 'Keep them moving' : 'Stop them moving'}>
-              {paused ? <Play size={20} /> : <Pause size={20} />}
-            </button>
-            <button type="button" className="btn btn-primary" onClick={leave}>
-              Open the dashboard
-            </button>
+            {listOpen && !flat && (
+              <button type="button" className="btn" onClick={() => setListOpen(false)}>
+                <ArrowLeft size={18} />
+                Back to the table
+              </button>
+            )}
+            {!showsList && (
+              <>
+                <button type="button" className="icon-btn" onClick={() => setPaused(!paused)} aria-label={paused ? 'Keep them moving' : 'Stop them moving'}>
+                  {paused ? <Play size={20} /> : <Pause size={20} />}
+                </button>
+                <button type="button" className="btn" onClick={leave}>
+                  Skip
+                </button>
+                <button type="button" className="btn btn-primary" onClick={() => setListOpen(true)}>
+                  Show everyone
+                </button>
+              </>
+            )}
+            {showsList && (
+              <button type="button" className="btn btn-primary" onClick={leave}>
+                Open the dashboard
+              </button>
+            )}
           </div>
         </footer>
       </div>

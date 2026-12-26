@@ -18,7 +18,7 @@ export function TopBar({ view, onOpenSearch, onOpenSettings, alertsMenu }: TopBa
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <header className="topbar">
+    <header className="topbar tone">
       <div className="topbar-inner">
         <a href="#overview" className="wordmark">
           Competitor Intelligence

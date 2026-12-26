@@ -48,6 +48,7 @@ export default function Home() {
   const [openCompetitorId, setOpenCompetitorId] = useState('');
   // Undecided until the opening screen was closed, or asked for
   const [introOpen, setIntroOpen] = useState<boolean | null>(null);
+  const [introLeaving, setIntroLeaving] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -158,7 +159,8 @@ export default function Home() {
           </div>
         ) : (
           <>
-            {route.view === 'overview' && (
+            {/* Waits behind the opening screen, so that only one 3D picture is drawn at a time */}
+            {route.view === 'overview' && (!greeting || introLeaving) && (
               <OverviewView
                 queries={queries}
                 collectingMap={mutations.collectingMap}
@@ -203,8 +205,10 @@ export default function Home() {
           competitors={competitors}
           changesMap={queries.changesMap}
           pricingMap={queries.pricingMap}
+          onLeave={() => setIntroLeaving(true)}
           onClose={() => {
             markGreeted();
+            setIntroLeaving(false);
             setIntroOpen(false);
           }}
         />

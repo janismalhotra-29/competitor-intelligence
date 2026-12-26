@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ringFor, turnTowards } from './orbitField';
+import { ringFor, turnTowards } from './orbit';
 
 it('puts the busiest competitors closest, and those without changes furthest away', () => {
   expect([6, 5, 3, 1, 0].map((changes) => ringFor(changes, 6))).toEqual([0, 0, 1, 1, 2]);

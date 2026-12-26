@@ -4,7 +4,9 @@
 
 Companies change their prices and pages without telling anyone. This app watches competitors' public web pages every night, shows exactly what changed, and explains why it matters.
 
-![Opening screen: you in the middle, with your competitors moving around you](docs/opening.png)
+![Opening screen: a brass playing piece in the middle of a table, with stacks of coins for each competitor around it](docs/opening.png)
+
+![The same competitors as a list, with their latest change and price](docs/list.png)
 
 ![Overview with a 3D chart of weekly changes, a price trend and the most active competitors](docs/overview.png)
 
@@ -20,7 +22,7 @@ Companies change their prices and pages without telling anyone. This app watches
 - **Shows what changed**: the exact words, the exact pixels, and a before and after slider.
 - **Explains the change** in a sentence and rates its impact, using OpenAI.
 - **Tracks prices over time** and compares plans and features between competitors.
-- **Shows who is closest**: the opening screen puts you in the middle, and the competitors that change most move nearest to you. Drag one aside to look at the rest.
+- **Shows who is closest**: the opening screen is a 3D table with you in the middle. Every coin is a change, and the busiest competitors stand nearest. One click turns the stacks into a list.
 - **Tells your team** through Slack or Discord, with a digest every Monday.
 
 It works without an OpenAI key too. You then see how much changed and the exact words, but no written summary.

@@ -280,13 +280,13 @@ export class BarScene {
     this.camera.aspect = width / height;
     // In a narrow space the names need more of the left side; on a phone they are listed below instead
     const namesShown = window.innerWidth > 768;
-    const shift = namesShown && width < 720 ? 55 : 0;
+    const shift = namesShown && width < 720 ? 80 : 0;
     this.camera.setViewOffset(width, height, -shift, 0, width, height);
     this.camera.updateProjectionMatrix();
 
     const halfTan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     // Leaves room on the left for the names
-    const spread = Math.hypot(this.length(), this.data.rows.length * this.rowGap()) / 2 + (namesShown ? (width < 720 ? 1.3 : 0.9) : 1.1);
+    const spread = Math.hypot(this.length(), this.data.rows.length * this.rowGap()) / 2 + (namesShown ? (width < 720 ? 2 : 0.9) : 1.1);
     const byWidth = spread / (halfTan * this.camera.aspect);
     const byHeight = this.heightInView() / halfTan;
     this.distance = Math.max(byWidth, byHeight, 9);

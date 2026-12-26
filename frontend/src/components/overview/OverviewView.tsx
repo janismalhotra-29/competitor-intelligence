@@ -61,35 +61,37 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>
-            {thisWeek.length > 0
-              ? `${changedCompetitors} of ${plural(competitors.length, 'competitor')} changed this week`
-              : 'No competitor changed this week'}
-          </h1>
-          <p className="lede">
-            {thisWeek.length > 0 && `${plural(thisWeek.length, 'change')} found. `}
-            {lastCheck ? `Last checked ${timeAgo(lastCheck)}. ` : ''}Pages are checked every night.
-          </p>
+      <div className="desk tone">
+        <div className="page-head">
+          <div>
+            <h1>
+              {thisWeek.length > 0
+                ? `${changedCompetitors} of ${plural(competitors.length, 'competitor')} changed this week`
+                : 'No competitor changed this week'}
+            </h1>
+            <p className="lede">
+              {thisWeek.length > 0 && `${plural(thisWeek.length, 'change')} found. `}
+              {lastCheck ? `Last checked ${timeAgo(lastCheck)}. ` : ''}Pages are checked every night.
+            </p>
+          </div>
+          <div className="page-actions">
+            <button type="button" className="btn" onClick={onOpenIntro}>
+              <Planet size={18} />
+              Table view
+            </button>
+            <button type="button" className="btn" disabled={progress !== null} onClick={onCheckAll}>
+              <ArrowClockwise size={18} className={progress ? 'spin' : undefined} />
+              {progress ? `Checking ${progress.done + 1} of ${progress.total}…` : 'Check all now'}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={onOpenAdd}>
+              <Plus size={18} weight="bold" />
+              Add competitor
+            </button>
+          </div>
         </div>
-        <div className="page-actions">
-          <button type="button" className="btn" onClick={onOpenIntro}>
-            <Planet size={18} />
-            Orbit view
-          </button>
-          <button type="button" className="btn" disabled={progress !== null} onClick={onCheckAll}>
-            <ArrowClockwise size={18} className={progress ? 'spin' : undefined} />
-            {progress ? `Checking ${progress.done + 1} of ${progress.total}…` : 'Check all now'}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onOpenAdd}>
-            <Plus size={18} weight="bold" />
-            Add competitor
-          </button>
-        </div>
-      </div>
 
-      <ActivityStage competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} now={now} onOpen={onOpenChange} />
+        <ActivityStage competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} now={now} onOpen={onOpenChange} />
+      </div>
 
       <div className="duo">
         <PriceTrend competitors={competitors} priceHistoryMap={priceHistoryMap} now={now} />
