@@ -1,7 +1,10 @@
+import type React from 'react';
 import { ArrowClockwise } from '@phosphor-icons/react';
 import { Screenshot, latestScreenshot } from '@/components/ui/Screenshot';
 import { competitorHref } from '@/hooks/useView';
+import { Sparkbars } from '@/components/insights/Sparkbars';
 import { domainOf, timeAgo } from '@/lib/format';
+import { competitorColors } from '@/lib/insights';
 import type { Change, Competitor, PricingPlan, Snapshot } from '@/types';
 
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
@@ -27,6 +30,8 @@ function Status({ snapshots, changes, now }: { snapshots: Snapshot[]; changes: C
 }
 
 export function CompetitorCards({ competitors, snapshotsMap, changesMap, pricingMap, collectingMap, now, onCheck }: CompetitorCardsProps) {
+  const colors = competitorColors(competitors);
+
   return (
     <ul className="cards">
       {competitors.map((competitor) => {
@@ -36,7 +41,7 @@ export function CompetitorCards({ competitors, snapshotsMap, changesMap, pricing
         const checking = !!collectingMap[competitor.id];
 
         return (
-          <li key={competitor.id} className="card">
+          <li key={competitor.id} className="card" style={{ '--own': colors[competitor.id].css } as React.CSSProperties}>
             <Screenshot snapshot={latestScreenshot(snapshots)} alt="" />
             <div className="card-body">
               <h3>
@@ -53,6 +58,7 @@ export function CompetitorCards({ competitors, snapshotsMap, changesMap, pricing
                       </span>
                     ))}
               </p>
+              <Sparkbars changes={changesMap[competitor.id] ?? []} color={colors[competitor.id].css} now={now} />
             </div>
             <div className="card-foot">
               <span className="muted">{snapshots[0] ? `Checked ${timeAgo(snapshots[0].capturedAt)}` : `Added ${timeAgo(competitor.createdAt)}`}</span>

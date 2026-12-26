@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { fetchCompetitors, addCompetitor as apiAddCompetitor, deleteCompetitor as apiDeleteCompetitor, triggerCollection as apiTriggerCollection, getSnapshots as apiGetSnapshots, getChanges as apiGetChanges, fetchChangeDiff, fetchPricingPlans, fetchExecutiveReport } from '@/lib/api';
-import type { Competitor, Snapshot, Change, ChangeDiffResult, PricingPlan } from '@/types';
+import { fetchCompetitors, addCompetitor as apiAddCompetitor, deleteCompetitor as apiDeleteCompetitor, triggerCollection as apiTriggerCollection, getSnapshots as apiGetSnapshots, getChanges as apiGetChanges, fetchChangeDiff, fetchPricingPlans, fetchExecutiveReport, fetchPriceHistory } from '@/lib/api';
+import type { Competitor, Snapshot, Change, ChangeDiffResult, PriceRecord, PricingPlan } from '@/types';
 
 export type CheckResult =
   | { outcome: 'changed'; changeId: string }
@@ -30,6 +30,7 @@ export function useCompetitors() {
   const [snapshotsMap, setSnapshotsMap] = useState<Record<string, Snapshot[]>>({});
   const [changesMap, setChangesMap] = useState<Record<string, Change[]>>({});
   const [pricingMap, setPricingMap] = useState<Record<string, PricingPlan[]>>({});
+  const [priceHistoryMap, setPriceHistoryMap] = useState<Record<string, PriceRecord[]>>({});
   const [selectedDiff, setSelectedDiff] = useState<ChangeDiffResult | null>(null);
   const [diffLoading, setDiffLoading] = useState(false);
   const diffRequest = useRef(0);
@@ -44,6 +45,7 @@ export function useCompetitors() {
           apiGetSnapshots(c.id).then((snaps) => setSnapshotsMap((prev) => ({ ...prev, [c.id]: snaps }))).catch(() => {});
           apiGetChanges(c.id).then((chgs) => setChangesMap((prev) => ({ ...prev, [c.id]: chgs }))).catch(() => {});
           fetchPricingPlans(c.id).then((prc) => setPricingMap((prev) => ({ ...prev, [c.id]: prc }))).catch(() => {});
+          fetchPriceHistory(c.id).then((records) => setPriceHistoryMap((prev) => ({ ...prev, [c.id]: records }))).catch(() => {});
         });
       }
     } catch (err: unknown) {
@@ -72,6 +74,9 @@ export function useCompetitors() {
               }).catch(() => {});
               fetchPricingPlans(c.id).then((prc) => {
                 if (isMounted) setPricingMap((prev) => ({ ...prev, [c.id]: prc }));
+              }).catch(() => {});
+              fetchPriceHistory(c.id).then((records) => {
+                if (isMounted) setPriceHistoryMap((prev) => ({ ...prev, [c.id]: records }));
               }).catch(() => {});
             });
           }
@@ -133,8 +138,9 @@ export function useCompetitors() {
 
   const loadPricing = useCallback(async (id: string) => {
     try {
-      const data = await fetchPricingPlans(id);
-      setPricingMap(prev => ({ ...prev, [id]: data }));
+      const [plans, records] = await Promise.all([fetchPricingPlans(id), fetchPriceHistory(id)]);
+      setPricingMap(prev => ({ ...prev, [id]: plans }));
+      setPriceHistoryMap(prev => ({ ...prev, [id]: records }));
     } catch {
       // ignore background error
     }
@@ -251,6 +257,7 @@ export function useCompetitors() {
       loadChanges,
       loadPricing,
       pricingMap,
+      priceHistoryMap,
       snapshotsMap,
       changesMap,
       selectedDiff,

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Runs before the first paint so a dark-theme visitor never sees a light flash
 const themeScript = `(function(){var t;try{t=localStorage.getItem('${THEME_KEY}')}catch(e){}
-document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()`;
+document.documentElement.dataset.theme=t==='light'?'light':'dark'})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

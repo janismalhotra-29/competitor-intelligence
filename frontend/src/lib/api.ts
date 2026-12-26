@@ -96,6 +96,12 @@ export async function fetchPricingPlans(competitorId: string) {
   return res.json();
 }
 
+export async function fetchPriceHistory(competitorId: string) {
+  const res = await request(`${API_URL}/competitors/${competitorId}/price-history`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Failed to fetch price history');
+  return res.json();
+}
+
 export async function fetchExecutiveReport(competitorId: string) {
   const res = await request(`${API_URL}/competitors/${competitorId}/report`, {
     cache: 'no-store',

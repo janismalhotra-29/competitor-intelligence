@@ -167,7 +167,7 @@ export default function Home() {
               />
             )}
             {route.view === 'changes' && <ChangesView competitors={competitors} changesMap={queries.changesMap} onOpen={openChange} />}
-            {route.view === 'compare' && <CompareView />}
+            {route.view === 'compare' && <CompareView tracked={competitors} changesMap={queries.changesMap} pricingMap={queries.pricingMap} />}
             {route.view === 'digest' && <DigestView />}
             {route.view === 'competitor' &&
               (shown ? (

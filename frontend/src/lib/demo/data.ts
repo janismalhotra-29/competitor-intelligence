@@ -1,4 +1,4 @@
-import type { Alert, Change, Competitor, DiffChunk, PricingPlan, Snapshot } from '@/types';
+import type { Alert, Change, Competitor, DiffChunk, PriceRecord, PricingPlan, Snapshot } from '@/types';
 
 /** Invented companies on .example addresses, which can never be real websites. */
 
@@ -7,136 +7,218 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR_MS).toISO
 /** The nightly check, `days` nights back. */
 const night = (days: number) => 9 + days * 24;
 
-export const DEMO_IDS = ['northbeam', 'kaam', 'ridgeline'] as const;
-type DemoId = (typeof DEMO_IDS)[number];
+/** Twelve weeks of nightly checks. */
+const NIGHTS = 84;
 
 type DemoChange = {
   daysAgo: number;
   significance: 'HIGH' | 'MEDIUM' | 'LOW';
   analysis: string;
   chunks: DiffChunk[];
-  /** Percentage of the screenshot that differs. Only the newest change has screenshots. */
+  /** How much of the screenshot differs. Only the newest change has screenshots. */
   marked?: { percent: number; pixels: number };
 };
 
-const same = (value: string): DiffChunk => ({ value, added: false, removed: false });
-const added = (value: string): DiffChunk => ({ value, added: true, removed: false });
-const removed = (value: string): DiffChunk => ({ value, added: false, removed: true });
+type DemoCompany = {
+  title: string;
+  changes: DemoChange[];
+  /** Newest first. The last entry is where the history starts. */
+  prices: { daysAgo: number; plans: Record<string, number> }[];
+  features: Record<string, string[]>;
+  failedNight?: number;
+};
 
-const HISTORY: Record<DemoId, { nights: number; failedNight?: number; title: string; changes: DemoChange[] }> = {
+const same = (value: string): DiffChunk => ({ value: `${value}\n`, added: false, removed: false });
+const added = (value: string): DiffChunk => ({ value: `${value}\n`, added: true, removed: false });
+const removed = (value: string): DiffChunk => ({ value: `${value}\n`, added: false, removed: true });
+
+const change = (daysAgo: number, significance: DemoChange['significance'], analysis: string, ...chunks: DiffChunk[]): DemoChange => ({
+  daysAgo,
+  significance,
+  analysis,
+  chunks,
+});
+
+const NAV = 'Product\nPricing\nCustomers\nStart free';
+
+const COMPANIES: Record<string, DemoCompany> = {
   northbeam: {
-    nights: 27,
     title: 'Northbeam Tasks',
+    features: {
+      Free: ['Boards'],
+      Team: ['Boards', 'Timelines', 'AI assistant', 'Guest access'],
+      Business: ['Boards', 'Timelines', 'AI assistant', 'Guest access', 'Single sign-on', 'Audit log'],
+    },
+    prices: [
+      { daysAgo: 0, plans: { Free: 0, Team: 15, Business: 29 } },
+      { daysAgo: 52, plans: { Free: 0, Team: 12, Business: 24 } },
+      { daysAgo: NIGHTS - 1, plans: { Free: 0, Team: 10, Business: 22 } },
+    ],
     changes: [
       {
-        daysAgo: 0,
-        significance: 'HIGH',
-        analysis:
+        ...change(
+          0,
+          'HIGH',
           'Team rose from $12 to $15 per person and Business from $24 to $29. The Free plan now covers 3 people instead of 5. The headline now leads with AI.',
+          same(`Northbeam Tasks\n${NAV}`),
+          removed('Project planning your whole team will use\nBoards, timelines and docs in one place.'),
+          added('Project planning with AI built in\nBoards, timelines, docs and an assistant that writes the update for you.'),
+          same('Free\n$0'),
+          removed('Up to 5 people'),
+          added('Up to 3 people'),
+          same('Team'),
+          removed('$12'),
+          added('$15'),
+          same('per person, monthly\nBusiness'),
+          removed('$24'),
+          added('$29'),
+          same('per person, monthly'),
+        ),
         marked: { percent: 2.6, pixels: 24006 },
-        chunks: [
-          same('Northbeam Tasks\nProduct\nPricing\nCustomers\nStart free\n'),
-          removed('Project planning your whole team will use\nBoards, timelines and docs in one place.\n'),
-          added('Project planning with AI built in\nBoards, timelines, docs and an assistant that writes the update for you.\n'),
-          same('Free\n$0\n'),
-          removed('Up to 5 people\n'),
-          added('Up to 3 people\n'),
-          same('Team\n'),
-          removed('$12\n'),
-          added('$15\n'),
-          same('per person, monthly\nBusiness\n'),
-          removed('$24\n'),
-          added('$29\n'),
-          same('per person, monthly\n'),
-        ],
       },
-      {
-        daysAgo: 5,
-        significance: 'LOW',
-        analysis: 'Added a customer count to the homepage.',
-        chunks: [same('Business\n$24\nper person, monthly\n'), added('Trusted by 4,000 teams\n'), same('Security\nStatus\nCareers\nContact\n')],
-      },
-      {
-        daysAgo: 19,
-        significance: 'MEDIUM',
-        analysis: 'The free trial is now 30 days instead of 14.',
-        chunks: [same('Try every feature\n'), removed('Free for 14 days\n'), added('Free for 30 days\n'), same('No card needed\n')],
-      },
-      {
-        daysAgo: 24,
-        significance: 'LOW',
-        analysis: 'A new customer quote replaced the old one.',
-        chunks: [same('What teams say\n'), removed('“It replaced three tools for us.”\n'), added('“We plan a quarter in one afternoon.”\n'), same('Read more stories\n')],
-      },
+      change(5, 'LOW', 'Added a customer count to the homepage.', same('Business\n$24'), added('Trusted by 4,000 teams'), same('Security\nContact')),
+      change(19, 'MEDIUM', 'The free trial is now 30 days instead of 14.', same('Try every feature'), removed('Free for 14 days'), added('Free for 30 days'), same('No card needed')),
+      change(38, 'MEDIUM', 'Timelines moved from the Business plan to the Team plan.', same('Team\nBoards'), added('Timelines'), same('Guest access')),
+      change(52, 'HIGH', 'Team rose from $10 to $12 and Business from $22 to $24.', same('Team'), removed('$10'), added('$12'), same('Business'), removed('$22'), added('$24')),
+      change(66, 'LOW', 'A new customer quote replaced the old one.', same('What teams say'), removed('“It replaced three tools for us.”'), added('“We plan a quarter in one afternoon.”')),
     ],
   },
   kaam: {
-    nights: 23,
-    failedNight: 5,
     title: 'Kaam',
+    failedNight: 5,
+    features: { Starter: ['Boards', 'GST billing'], Growth: ['Boards', 'GST billing', 'WhatsApp reminders', 'Guest access'] },
+    prices: [
+      { daysAgo: 14, plans: { Starter: 6, Growth: 18 } },
+      { daysAgo: NIGHTS - 1, plans: { Starter: 5, Growth: 14 } },
+    ],
     changes: [
       {
-        daysAgo: 2,
-        significance: 'MEDIUM',
-        analysis: 'The subheading now mentions Hindi support alongside WhatsApp reminders.',
+        ...change(
+          2,
+          'MEDIUM',
+          'The subheading now mentions Hindi support alongside WhatsApp reminders.',
+          same(`Kaam\n${NAV}\nWork management for growing Indian teams`),
+          removed('GST-ready billing and WhatsApp reminders.'),
+          added('GST-ready billing, WhatsApp reminders and Hindi support.'),
+          same('Starter\n$6\nGrowth\n$18'),
+        ),
         marked: { percent: 0.19, pixels: 1792 },
-        chunks: [
-          same('Kaam\nProduct\nPricing\nCustomers\nStart free\nWork management for growing Indian teams\n'),
-          removed('GST-ready billing and WhatsApp reminders.\n'),
-          added('GST-ready billing, WhatsApp reminders and Hindi support.\n'),
-          same('Starter\n₹499\nper month\nGrowth\n₹1,499\nper month\n'),
-        ],
       },
-      {
-        daysAgo: 14,
-        significance: 'HIGH',
-        analysis: 'The Growth plan rose from ₹1,299 to ₹1,499 a month.',
-        chunks: [same('Starter\n₹499\nper month\nGrowth\n'), removed('₹1,299\n'), added('₹1,499\n'), same('per month\n')],
-      },
-      {
-        daysAgo: 21,
-        significance: 'LOW',
-        analysis: 'Added a careers link to the footer.',
-        chunks: [same('About\nBlog\n'), added('Careers\n'), same('Contact\n')],
-      },
+      change(14, 'HIGH', 'Starter rose from $5 to $6 and Growth from $14 to $18.', same('Starter'), removed('$5'), added('$6'), same('Growth'), removed('$14'), added('$18')),
+      change(21, 'LOW', 'Added a careers link to the footer.', same('About\nBlog'), added('Careers'), same('Contact')),
+      change(33, 'MEDIUM', 'WhatsApp reminders were added to the Growth plan.', same('Growth\nGST billing'), added('WhatsApp reminders')),
+      change(47, 'LOW', 'The support hours are now listed.', same('Contact'), added('Support 9 am to 9 pm IST')),
+      change(70, 'MEDIUM', 'The homepage now speaks to growing teams, not freelancers.', removed('Work management for freelancers'), added('Work management for growing Indian teams')),
     ],
   },
-  ridgeline: { nights: 12, title: 'Ridgeline', changes: [] },
+  ridgeline: {
+    title: 'Ridgeline',
+    features: { Solo: ['Roadmaps'], Studio: ['Roadmaps', 'Guest access'], Agency: ['Roadmaps', 'Guest access', 'Client workspaces'] },
+    prices: [
+      { daysAgo: 40, plans: { Solo: 9, Studio: 39 } },
+      { daysAgo: NIGHTS - 1, plans: { Solo: 12, Studio: 39 } },
+    ],
+    changes: [
+      change(40, 'HIGH', 'Solo dropped from $12 to $9.', same('Solo'), removed('$12'), added('$9'), same('Studio\n$39')),
+      change(58, 'LOW', 'The blog moved into the top menu.', same('Product\nPricing'), added('Blog'), same('Customers')),
+      change(73, 'MEDIUM', 'Roadmaps can now be shared with guests on the Studio plan.', same('Studio\nRoadmaps'), added('Guest access')),
+    ],
+  },
+  loomstead: {
+    title: 'Loomstead',
+    features: { Basic: ['Boards', 'Timelines'], Pro: ['Boards', 'Timelines', 'AI assistant', 'Audit log', 'Client workspaces'] },
+    prices: [
+      { daysAgo: 30, plans: { Basic: 14, Pro: 49 } },
+      { daysAgo: 61, plans: { Basic: 17, Pro: 49 } },
+      { daysAgo: NIGHTS - 1, plans: { Basic: 19, Pro: 49 } },
+    ],
+    changes: [
+      {
+        ...change(
+          3,
+          'MEDIUM',
+          'The headline now sells AI recaps instead of a quiet workspace.',
+          same(`Loomstead\n${NAV}`),
+          removed('One quiet place for busy projects\nPlan the week, see the work, skip the meeting.'),
+          added('Summaries your team did not have to write\nNew: AI recaps of every project, every Friday.'),
+          same('Basic\n$14\nPro\n$49'),
+        ),
+        marked: { percent: 2.53, pixels: 23352 },
+      },
+      change(11, 'LOW', 'The footer now links to a status page.', same('Security'), added('Status'), same('Contact')),
+      change(30, 'HIGH', 'Basic dropped from $17 to $14, its second cut in a month.', same('Basic'), removed('$17'), added('$14'), same('Pro\n$49')),
+      change(44, 'LOW', 'Two new integrations are listed.', same('Works with'), added('Slack\nDrive')),
+      change(61, 'HIGH', 'Basic dropped from $19 to $17.', same('Basic'), removed('$19'), added('$17'), same('Pro\n$49')),
+      change(80, 'LOW', 'The cookie notice was reworded.', removed('We use cookies.'), added('We use only the cookies the site needs.')),
+    ],
+  },
+  pactly: {
+    title: 'Pactly',
+    features: { Lite: ['Boards', 'Contracts'], Plus: ['Boards', 'Contracts', 'Guest access', 'Client workspaces', 'Audit log'] },
+    prices: [
+      { daysAgo: 23, plans: { Lite: 11, Plus: 20 } },
+      { daysAgo: NIGHTS - 1, plans: { Lite: 8, Plus: 16 } },
+    ],
+    changes: [
+      {
+        ...change(
+          1,
+          'LOW',
+          'The homepage now says 900 studios use it.',
+          same(`Pactly\n${NAV}\nClient work, agreed and on track`),
+          removed('Contracts, tasks and approvals together.'),
+          added('Contracts, tasks and approvals together. Trusted by 900 studios.'),
+          same('Lite\n$11\nPlus\n$20'),
+        ),
+        marked: { percent: 0.12, pixels: 1060 },
+      },
+      change(9, 'MEDIUM', 'Approvals by email were added to the Plus plan.', same('Plus\nContracts'), added('Approve by email')),
+      change(23, 'HIGH', 'Lite rose from $8 to $11 and Plus from $16 to $20.', same('Lite'), removed('$8'), added('$11'), same('Plus'), removed('$16'), added('$20')),
+      change(50, 'MEDIUM', 'Audit logs moved into the Plus plan.', same('Plus\nContracts'), added('Audit log')),
+      change(64, 'LOW', 'The pricing page got a short list of questions and answers.', same('Plus\n$16'), added('Can I cancel any time?\nYes.')),
+    ],
+  },
 };
+
+export const DEMO_IDS = Object.keys(COMPANIES);
 
 /** Waits to be found: the first check of Ridgeline in a visit reports this. */
 export const HIDDEN_CHANGE: DemoChange = {
-  daysAgo: 0,
-  significance: 'HIGH',
-  analysis: 'Studio dropped from $39 to $35, and a new Agency plan appeared at $79. The headline now speaks to customers.',
+  ...change(
+    0,
+    'HIGH',
+    'Studio dropped from $39 to $35, and a new Agency plan appeared at $79. The headline now speaks to customers.',
+    same(`Ridgeline\n${NAV}`),
+    removed('Roadmaps that explain themselves'),
+    added('Roadmaps your customers will read'),
+    same('Share plans customers can actually read.\nSolo\n$9\nStudio'),
+    removed('$39'),
+    added('$35'),
+    same('monthly'),
+    added('Agency\n$79\nmonthly'),
+  ),
   marked: { percent: 1.98, pixels: 18226 },
-  chunks: [
-    same('Ridgeline\nProduct\nPricing\nCustomers\nStart free\n'),
-    removed('Roadmaps that explain themselves\n'),
-    added('Roadmaps your customers will read\n'),
-    same('Share plans customers can actually read.\nSolo\n$9\nmonthly\nStudio\n'),
-    removed('$39\n'),
-    added('$35\n'),
-    same('monthly\n'),
-    added('Agency\n$79\nmonthly\n'),
-  ],
 };
+const HIDDEN_PRICES = { Solo: 9, Studio: 35, Agency: 79 };
 
-const plan = (competitorId: DemoId, name: string, price: string, features: string[]): PricingPlan => ({
-  id: `${competitorId}-${name}`,
-  competitorId,
-  name,
-  price,
-  period: 'monthly',
-  features: JSON.stringify(features),
-  updatedAt: hoursAgo(night(0)),
+const toPlans = (competitorId: string, prices: Record<string, number>): PricingPlan[] =>
+  Object.entries(prices).map(([name, price]) => ({
+    id: `${competitorId}-${name}`,
+    competitorId,
+    name,
+    price: `$${price}`,
+    period: 'monthly',
+    features: JSON.stringify(COMPANIES[competitorId].features[name]),
+    updatedAt: hoursAgo(night(0)),
+  }));
+
+const toRecord = (prices: Record<string, number>, recordedAt: string): PriceRecord => ({
+  recordedAt,
+  plans: Object.entries(prices).map(([name, price]) => ({ name, price: `$${price}`, period: 'monthly' })),
 });
 
-export const RIDGELINE_NEW_PLANS = [
-  plan('ridgeline', 'Solo', '$9', ['Roadmaps']),
-  plan('ridgeline', 'Studio', '$35', ['Roadmaps', 'Guest access']),
-  plan('ridgeline', 'Agency', '$79', ['Roadmaps', 'Guest access', 'Client workspaces']),
-];
+export const RIDGELINE_NEW_PLANS = toPlans('ridgeline', HIDDEN_PRICES);
+export const ridgelineNewRecord = (recordedAt: string) => toRecord(HIDDEN_PRICES, recordedAt);
 
 const image = (id: string, version: 'before' | 'after' | 'marked') => `/demo/${id}-${version}.png`;
 
@@ -145,6 +227,7 @@ export type DemoState = {
   snapshots: Record<string, Snapshot[]>;
   changes: Record<string, Change[]>;
   plans: Record<string, PricingPlan[]>;
+  priceHistory: Record<string, PriceRecord[]>;
   alerts: Alert[];
   details: Record<string, DemoChange>;
 };
@@ -177,54 +260,39 @@ export function toAlert(change: Change, competitor: Competitor, isRead: boolean)
 
 export function createDemoState(): DemoState {
   const state: DemoState = {
-    competitors: DEMO_IDS.map((id) => ({ id, url: `https://${id}.example`, createdAt: hoursAgo(night(HISTORY[id].nights)) })),
+    competitors: DEMO_IDS.map((id, i) => ({ id, url: `https://${id}.example`, createdAt: hoursAgo(night(NIGHTS) - i) })),
     snapshots: {},
     changes: {},
-    plans: {
-      northbeam: [
-        plan('northbeam', 'Free', '$0', ['Boards']),
-        plan('northbeam', 'Team', '$15', ['Boards', 'Timelines', 'AI assistant', 'Guest access']),
-        plan('northbeam', 'Business', '$29', ['Boards', 'Timelines', 'AI assistant', 'Guest access', 'Single sign-on', 'Audit log']),
-      ],
-      kaam: [
-        plan('kaam', 'Starter', '₹499', ['Boards', 'GST billing']),
-        plan('kaam', 'Growth', '₹1,499', ['Boards', 'GST billing', 'WhatsApp reminders', 'Guest access']),
-      ],
-      ridgeline: [plan('ridgeline', 'Solo', '$9', ['Roadmaps']), plan('ridgeline', 'Studio', '$39', ['Roadmaps', 'Guest access'])],
-    },
+    plans: {},
+    priceHistory: {},
     alerts: [],
     details: {},
   };
 
   for (const competitor of state.competitors) {
-    const id = competitor.id as DemoId;
-    const { nights, failedNight, title, changes } = HISTORY[id];
-    const newest = changes[0]?.daysAgo;
+    const { id } = competitor;
+    const { title, changes, prices, failedNight } = COMPANIES[id];
+    // The newest change, if recent, is the only one with screenshots on both sides
+    const newest = changes[0].marked ? changes[0].daysAgo : -1;
 
-    state.snapshots[id] = Array.from({ length: nights }, (_, days) => ({
+    state.snapshots[id] = Array.from({ length: NIGHTS }, (_, days) => ({
       id: `${id}-${days}`,
       url: competitor.url,
       pageTitle: title,
       status: days === failedNight ? 'FAILED' : 'SUCCESS',
       capturedAt: hoursAgo(night(days)),
-      screenshotUrl:
-        days === failedNight
-          ? null
-          : newest === undefined
-            ? image(id, 'before')
-            : days <= newest
-              ? image(id, 'after')
-              : days === newest + 1
-                ? image(id, 'before')
-                : null,
+      screenshotUrl: days <= newest ? image(id, 'after') : days === newest + 1 ? image(id, 'before') : null,
     }));
 
     state.changes[id] = changes.map((source) => {
-      const change = toChange(`${id}-change-${source.daysAgo}`, id, source, hoursAgo(night(source.daysAgo)), `${id}-${source.daysAgo + 1}`, `${id}-${source.daysAgo}`);
-      state.details[change.id] = source;
-      if (source.significance !== 'LOW') state.alerts.push(toAlert(change, competitor, source.daysAgo > 0));
-      return change;
+      const result = toChange(`${id}-change-${source.daysAgo}`, id, source, hoursAgo(night(source.daysAgo)), `${id}-${source.daysAgo + 1}`, `${id}-${source.daysAgo}`);
+      state.details[result.id] = source;
+      if (source.significance !== 'LOW') state.alerts.push(toAlert(result, competitor, source.daysAgo > 0));
+      return result;
     });
+
+    state.plans[id] = toPlans(id, prices[0].plans);
+    state.priceHistory[id] = [...prices].reverse().map((p) => toRecord(p.plans, hoursAgo(night(p.daysAgo))));
   }
 
   state.alerts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));

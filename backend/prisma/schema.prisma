@@ -15,6 +15,7 @@ model Competitor {
   changes   Change[]
   alerts    Alert[]
   pricing   PricingPlan[]
+  priceRecords PriceRecord[]
 }
 
 model Snapshot {
@@ -75,3 +76,14 @@ model PricingPlan {
   updatedAt    DateTime   @default(now())
 }
 
+
+/// All plans as they were on one date. A row is added only when something differs from the last one.
+model PriceRecord {
+  id           String     @id @default(uuid())
+  competitorId String
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  plans        String     // JSON array of { name, price, period }
+  recordedAt   DateTime   @default(now())
+
+  @@index([competitorId, recordedAt])
+}

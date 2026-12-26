@@ -90,6 +90,12 @@ export type PricingPlan = {
   updatedAt: string;
 };
 
+/** All plans as they were on one date. */
+export type PriceRecord = {
+  recordedAt: string;
+  plans: { name: string; price: string; period: string }[];
+};
+
 export type ExecutiveReport = {
   competitorId: string;
   competitorUrl: string;

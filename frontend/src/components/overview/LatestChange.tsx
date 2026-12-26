@@ -19,7 +19,7 @@ export function LatestChange({ competitor, change, snapshots, onOpen }: LatestCh
   return (
     <section className="latest" aria-labelledby="latest-title">
       <div className="latest-text">
-        <h2 id="latest-title">{domainOf(competitor.url)}</h2>
+        <h2 id="latest-title">Latest: {domainOf(competitor.url)}</h2>
         <p className="latest-meta">
           <span>Changed {timeAgo(change.detectedAt)}</span>
           <Impact level={change.aiSummary?.significance} />

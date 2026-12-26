@@ -88,6 +88,7 @@ export class PricingService {
           },
         });
       }
+      await this.recordPrices(competitorId, extractedPlans);
       this.logger.log(`Saved ${extractedPlans.length} authentic pricing plans for competitor ${competitorId}`);
     } else {
       this.logger.log(`No explicit pricing tables detected for competitor ${competitorId}`);
@@ -142,6 +143,34 @@ export class PricingService {
     }
 
     return plans.slice(0, 5);
+  }
+
+  /** Adds to the price history, but only when a name, price or period differs from the last record. */
+  private async recordPrices(
+    competitorId: string,
+    extracted: Array<{ name: string; price: string; period?: string | null }>,
+  ) {
+    const plans = JSON.stringify(
+      extracted
+        .map(({ name, price, period }) => ({ name, price, period: period || 'monthly' }))
+        // Order on the page is not a price change
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
+    const last = await this.prisma.priceRecord.findFirst({
+      where: { competitorId },
+      orderBy: { recordedAt: 'desc' },
+    });
+    if (last?.plans !== plans) {
+      await this.prisma.priceRecord.create({ data: { competitorId, plans } });
+    }
+  }
+
+  async getPriceHistory(competitorId: string) {
+    const records = await this.prisma.priceRecord.findMany({
+      where: { competitorId },
+      orderBy: { recordedAt: 'asc' },
+    });
+    return records.map(({ recordedAt, plans }) => ({ recordedAt, plans: JSON.parse(plans) }));
   }
 
   async getPricingByCompetitor(competitorId: string) {

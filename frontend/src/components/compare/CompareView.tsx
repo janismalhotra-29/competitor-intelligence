@@ -1,11 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Check } from '@phosphor-icons/react';
 import { useBattlecard } from '@/hooks/useBattlecard';
+import { HeadToHead } from '@/components/insights/HeadToHead';
+import { PriceTowers } from '@/components/insights/PriceTowers';
 import { downloadMarkdown, formatPeriod, plural } from '@/lib/format';
+import type { Change, Competitor, PricingPlan } from '@/types';
 
-export function CompareView() {
+interface CompareViewProps {
+  tracked: Competitor[];
+  changesMap: Record<string, Change[]>;
+  pricingMap: Record<string, PricingPlan[]>;
+}
+
+export function CompareView({ tracked, changesMap, pricingMap }: CompareViewProps) {
+  const [now] = useState(() => Date.now());
   const { queries } = useBattlecard();
   const { battlecard, error, loading } = queries;
 
@@ -27,6 +37,13 @@ export function CompareView() {
           </button>
         )}
       </div>
+
+      {tracked.length > 1 && (
+        <div className="duo duo-even">
+          <HeadToHead competitors={tracked} changesMap={changesMap} pricingMap={pricingMap} now={now} />
+          <PriceTowers competitors={tracked} pricingMap={pricingMap} />
+        </div>
+      )}
 
       {competitors.length === 0 ? (
         <p className="empty">Add a competitor on the Overview page to compare plans and features.</p>

@@ -1,6 +1,6 @@
 import { domainOf } from '@/lib/format';
 import type { BattlecardPayload, Change, ExecutiveDigestPayload, Snapshot } from '@/types';
-import { createDemoState, HIDDEN_CHANGE, RIDGELINE_NEW_PLANS, toAlert, toChange } from './data';
+import { createDemoState, HIDDEN_CHANGE, RIDGELINE_NEW_PLANS, ridgelineNewRecord, toAlert, toChange } from './data';
 
 /**
  * Stands in for the backend in the public demo. It answers the same requests from
@@ -8,6 +8,7 @@ import { createDemoState, HIDDEN_CHANGE, RIDGELINE_NEW_PLANS, toAlert, toChange 
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const FOUND_ID = 'ridgeline-found';
 const state = createDemoState();
 
 class DemoError extends Error {}
@@ -26,7 +27,7 @@ async function check(id: string): Promise<Snapshot> {
   await wait(1200);
 
   const previous = state.snapshots[id][0];
-  const isNews = id === 'ridgeline' && state.changes.ridgeline.length === 0;
+  const isNews = id === 'ridgeline' && !state.details[FOUND_ID];
   const now = new Date().toISOString();
   const snapshot: Snapshot = {
     ...previous,
@@ -47,9 +48,10 @@ async function check(id: string): Promise<Snapshot> {
     aiSummary: null,
   };
   if (isNews) {
-    change = toChange(`${id}-found`, id, HIDDEN_CHANGE, now, previous.id, snapshot.id);
+    change = toChange(FOUND_ID, id, HIDDEN_CHANGE, now, previous.id, snapshot.id);
     state.details[change.id] = HIDDEN_CHANGE;
     state.plans[id] = RIDGELINE_NEW_PLANS;
+    state.priceHistory[id] = [...state.priceHistory[id], ridgelineNewRecord(now)];
     state.alerts = [toAlert(change, competitor, false), ...state.alerts];
   }
   state.changes[id] = [change, ...state.changes[id]];
@@ -203,6 +205,7 @@ async function respond(method: string, url: URL): Promise<unknown> {
       if (action === 'snapshots') return isRead ? state.snapshots[id] : check(id);
       if (action === 'changes') return changeId ? diff(id, changeId) : state.changes[id];
       if (action === 'pricing') return state.plans[id];
+      if (action === 'price-history') return state.priceHistory[id];
       if (action === 'report') return report(id);
       break;
     case 'alerts':

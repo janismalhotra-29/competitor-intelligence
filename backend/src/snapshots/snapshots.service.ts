@@ -68,7 +68,18 @@ export class SnapshotsService {
   async getSnapshots(competitorId: string) {
     return this.prisma.snapshot.findMany({
       where: { competitorId },
-      orderBy: { capturedAt: 'desc' }
+      orderBy: { capturedAt: 'desc' },
+      // The page text can be very long and the dashboard refreshes this list often, so leave it out
+      select: {
+        id: true,
+        competitorId: true,
+        url: true,
+        pageTitle: true,
+        metadata: true,
+        capturedAt: true,
+        status: true,
+        screenshotUrl: true,
+      },
     });
   }
 }

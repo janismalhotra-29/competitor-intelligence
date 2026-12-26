@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { API_URL } from '@/lib/api';
+import { LayerView } from './LayerView';
 import { CompareSlider } from '@/components/ui/CompareSlider';
 import { Dialog } from '@/components/ui/Dialog';
 import { Impact } from '@/components/ui/Impact';
@@ -44,7 +45,7 @@ function TextDiff({ chunks }: { chunks: DiffChunk[] }) {
 }
 
 function Screenshots({ diff }: { diff: ChangeDiffResult }) {
-  const [mode, setMode] = useState<'slider' | 'side' | 'marked'>('slider');
+  const [mode, setMode] = useState<'slider' | 'layers' | 'side' | 'marked'>('slider');
   const before = diff.oldSnapshot?.screenshotUrl;
   const after = diff.newSnapshot?.screenshotUrl;
   const missing = <p className="empty">Screenshots for this change aren&apos;t available.</p>;
@@ -60,6 +61,7 @@ function Screenshots({ diff }: { diff: ChangeDiffResult }) {
           onChange={setMode}
           options={[
             { value: 'slider', label: 'Slide' },
+            { value: 'layers', label: '3D layers' },
             { value: 'side', label: 'Side by side' },
             ...(diff.visualDiff ? [{ value: 'marked' as const, label: 'Differences marked' }] : []),
           ]}
@@ -67,6 +69,7 @@ function Screenshots({ diff }: { diff: ChangeDiffResult }) {
         {diff.visualDiff && <span className="muted">{diff.visualDiff.diffPercentage}% of the screenshot changed</span>}
       </div>
       {mode === 'slider' && <CompareSlider before={API_URL + before} after={API_URL + after} fallback={missing} />}
+      {mode === 'layers' && <LayerView before={API_URL + before} after={API_URL + after} marked={diff.visualDiff ? API_URL + diff.visualDiff.diffImageUrl : undefined} />}
       {mode === 'side' && (
         <div className="shots-side">
           {[

@@ -6,7 +6,7 @@ export type Theme = 'light' | 'dark';
 const CHANGED = 'themechange';
 
 // The inline script in layout.tsx sets this attribute before the first paint
-const read = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+const read = (): Theme => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGED, onChange);
@@ -14,7 +14,7 @@ function subscribe(onChange: () => void) {
 }
 
 export function useTheme() {
-  const theme = useSyncExternalStore<Theme>(subscribe, read, () => 'light');
+  const theme = useSyncExternalStore<Theme>(subscribe, read, () => 'dark');
 
   const toggleTheme = useCallback(() => {
     const next: Theme = read() === 'dark' ? 'light' : 'dark';

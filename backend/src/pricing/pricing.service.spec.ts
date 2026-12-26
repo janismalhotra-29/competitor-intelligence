@@ -17,6 +17,11 @@ describe('PricingService', () => {
         deleteMany: vi.fn(),
         create: vi.fn(),
       },
+      priceRecord: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn(),
+        create: vi.fn(),
+      },
     };
     service = new PricingService(prismaMock as unknown as PrismaService);
   });
@@ -74,6 +79,42 @@ describe('PricingService', () => {
       expect(result.reportMarkdown).toContain('https://example.com');
       expect(result.reportMarkdown).toContain('Pro');
       expect(result.reportMarkdown).toContain('$29');
+    });
+  });
+
+  describe('price history', () => {
+    const extract = (text: string) => service.extractPricingFromText('comp-1', 'snap-1', text);
+
+    beforeEach(() => {
+      prismaMock.competitor.findUnique.mockResolvedValue({ id: 'comp-1' });
+      prismaMock.pricingPlan.findMany.mockResolvedValue([]);
+    });
+
+    it('should add a record only when a price changes', async () => {
+      await extract('Pro Plan: $29/mo');
+      const { data } = prismaMock.priceRecord.create.mock.calls[0][0];
+      expect(JSON.parse(data.plans)).toEqual([{ name: 'Pro', price: '$29', period: 'monthly' }]);
+
+      prismaMock.priceRecord.findFirst.mockResolvedValue({ plans: data.plans });
+      await extract('Pro Plan: $29/mo');
+      expect(prismaMock.priceRecord.create).toHaveBeenCalledTimes(1);
+
+      await extract('Pro Plan: $39/mo');
+      expect(prismaMock.priceRecord.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not record anything when no prices are found', async () => {
+      await extract('A page about planning.');
+      expect(prismaMock.priceRecord.create).not.toHaveBeenCalled();
+    });
+
+    it('should return the history oldest first with parsed plans', async () => {
+      const recordedAt = new Date('2026-12-01');
+      prismaMock.priceRecord.findMany.mockResolvedValue([{ recordedAt, plans: '[{"name":"Pro","price":"$29","period":"monthly"}]' }]);
+
+      expect(await service.getPriceHistory('comp-1')).toEqual([
+        { recordedAt, plans: [{ name: 'Pro', price: '$29', period: 'monthly' }] },
+      ]);
     });
   });
 

@@ -2,10 +2,12 @@
 
 import React, { useState } from 'react';
 import { ArrowClockwise, Plus } from '@phosphor-icons/react';
-import { ActivityMap } from './ActivityMap';
 import { AddCompetitor } from './AddCompetitor';
 import { CompetitorCards } from './CompetitorCards';
 import { LatestChange } from './LatestChange';
+import { ActivityStage } from '@/components/insights/ActivityStage';
+import { MostActive } from '@/components/insights/MostActive';
+import { PriceTrend } from '@/components/insights/PriceTrend';
 import { plural, timeAgo } from '@/lib/format';
 import type { useCompetitors } from '@/hooks/useCompetitors';
 
@@ -27,7 +29,7 @@ interface OverviewViewProps {
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function OverviewView({ queries, collectingMap, adding, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange }: OverviewViewProps) {
-  const { competitors, snapshotsMap, changesMap, pricingMap } = queries;
+  const { competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;
   // Fixed when the page opens; the lists themselves refresh every 15 seconds
   const [now] = useState(() => Date.now());
 
@@ -82,6 +84,13 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
         </div>
       </div>
 
+      <ActivityStage competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} now={now} onOpen={onOpenChange} />
+
+      <div className="duo">
+        <PriceTrend competitors={competitors} priceHistoryMap={priceHistoryMap} now={now} />
+        <MostActive competitors={competitors} changesMap={changesMap} now={now} />
+      </div>
+
       {latest && (
         <LatestChange
           competitor={latest.competitor}
@@ -102,11 +111,6 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
           now={now}
           onCheck={onCheck}
         />
-      </section>
-
-      <section className="block" aria-labelledby="activity-title">
-        <h2 id="activity-title">Recent activity</h2>
-        <ActivityMap competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} onOpen={onOpenChange} />
       </section>
     </>
   );

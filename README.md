@@ -9,12 +9,19 @@
 
 A full-stack app that watches competitors' public web pages. It checks each page nightly, saves the text and a screenshot, pinpoints what changed, summarises the change with AI, and reports it through a dashboard, Slack/Discord alerts and a weekly digest.
 
-![Overview: the latest change with a before and after slider, competitor cards and recent activity](docs/overview.png)
+![Overview: a 3D chart of weekly changes, a price trend graph and the most active competitors](docs/overview.png)
+
+<details>
+<summary>Compare two competitors, and every price in 3D</summary>
+
+![Head to head comparison beside 3D price towers](docs/compare.png)
+
+</details>
 
 <details>
 <summary>See what changed on a page</summary>
 
-![The exact words and prices that were removed and added](docs/what-changed.png)
+![The old page, the new page and their differences as layers in 3D](docs/what-changed.png)
 
 </details>
 
@@ -50,13 +57,17 @@ A full-stack app that watches competitors' public web pages. It checks each page
 ### 5. 💰 Automated Pricing Intelligence Extractor
 - Discovers and parses pricing tiers (Plan name, billing period, rates, and feature breakdown).
 - Cross-competitor comparison matrix table.
+- Price history: a record is saved whenever a plan or price changes, which feeds the trend graph.
 - Markdown Executive Intelligence Report export (`.md` download).
 
 ### 6. 🖥️ Dashboard
-- **Overview**: the latest change with a draggable before/after slider, a card with the latest screenshot for every competitor, and a 30-day activity map.
+- **Overview**: a 3D chart of changes per week that you can turn and click, a price trend graph, the most active competitors, and the latest change with a before/after slider.
 - **A page per competitor**: screenshot, plans and prices, activity and full change history.
 - **Check now** and **Check all**, which say what was found or why a check failed.
-- **Changes**, **Compare** and **Digest** pages, each with its own link.
+- **Compare**: two competitors head to head, every price as 3D towers, and a full table.
+- **3D layers**: the old page, the new page and the differences, lifted apart.
+- Every 3D view has a flat or table version, and motion is reduced for people who ask for that.
+- **Changes** and **Digest** pages, each with its own link.
 - Light and dark themes, keyboard access throughout, and layouts for phones.
 - `Ctrl K` / `⌘K` opens search and commands.
 
@@ -87,7 +98,7 @@ graph TD
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, `@xenon-kit/web`, `@phosphor-icons/react` |
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, `@xenon-kit/web`, `@phosphor-icons/react`, `three` (3D) |
 | **Backend** | NestJS 12, TypeScript, Express, `@nestjs/schedule` |
 | **Database & ORM** | SQLite, Prisma ORM v5.14 |
 | **Crawling & Images**| Playwright (Headless Chromium), `cheerio`, `pixelmatch`, `pngjs` |

@@ -10,6 +10,11 @@ export class PricingController {
     return this.pricingService.getPricingByCompetitor(competitorId);
   }
 
+  @Get('price-history')
+  async getPriceHistory(@Param('competitorId') competitorId: string) {
+    return this.pricingService.getPriceHistory(competitorId);
+  }
+
   @Get('report')
   async getExecutiveReport(@Param('competitorId') competitorId: string) {
     return this.pricingService.generateExecutiveReport(competitorId);
