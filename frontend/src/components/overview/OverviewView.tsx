@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowClockwise, Plus } from '@phosphor-icons/react';
+import { ArrowClockwise, Planet, Plus } from '@phosphor-icons/react';
 import { AddCompetitor } from './AddCompetitor';
 import { Ledger } from './Ledger';
 import { LatestChange } from './LatestChange';
@@ -24,11 +24,12 @@ interface OverviewViewProps {
   onCheck: (id: string) => void;
   onCheckAll: () => void;
   onOpenChange: (competitorId: string, changeId: string) => void;
+  onOpenIntro: () => void;
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function OverviewView({ queries, collectingMap, adding, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange }: OverviewViewProps) {
+export function OverviewView({ queries, collectingMap, adding, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange, onOpenIntro }: OverviewViewProps) {
   const { competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;
   // Fixed when the page opens; the lists themselves refresh every 15 seconds
   const [now] = useState(() => Date.now());
@@ -73,6 +74,10 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
           </p>
         </div>
         <div className="page-actions">
+          <button type="button" className="btn" onClick={onOpenIntro}>
+            <Planet size={18} />
+            Orbit view
+          </button>
           <button type="button" className="btn" disabled={progress !== null} onClick={onCheckAll}>
             <ArrowClockwise size={18} className={progress ? 'spin' : undefined} />
             {progress ? `Checking ${progress.done + 1} of ${progress.total}…` : 'Check all now'}

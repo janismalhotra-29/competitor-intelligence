@@ -24,6 +24,8 @@ function readFailure(metadata?: string | null): string {
 export function useCompetitors() {
   const [competitors, setCompetitors] = useState<Competitor[]>([]);
   const [loading, setLoading] = useState(true);
+  // True once every competitor's changes and plans have arrived, or failed to
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [collectingMap, setCollectingMap] = useState<Record<string, boolean>>({});
@@ -65,20 +67,22 @@ export function useCompetitors() {
           setCompetitors(data);
           setLoading(false);
           if (Array.isArray(data)) {
-            data.forEach((c) => {
+            const details = data.map((c) => {
               apiGetSnapshots(c.id).then((snaps) => {
                 if (isMounted) setSnapshotsMap((prev) => ({ ...prev, [c.id]: snaps }));
               }).catch(() => {});
-              apiGetChanges(c.id).then((chgs) => {
+              const changes = apiGetChanges(c.id).then((chgs) => {
                 if (isMounted) setChangesMap((prev) => ({ ...prev, [c.id]: chgs }));
               }).catch(() => {});
-              fetchPricingPlans(c.id).then((prc) => {
+              const plans = fetchPricingPlans(c.id).then((prc) => {
                 if (isMounted) setPricingMap((prev) => ({ ...prev, [c.id]: prc }));
               }).catch(() => {});
               fetchPriceHistory(c.id).then((records) => {
                 if (isMounted) setPriceHistoryMap((prev) => ({ ...prev, [c.id]: records }));
               }).catch(() => {});
+              return Promise.all([changes, plans]);
             });
+            void Promise.all(details).then(() => isMounted && setReady(true));
           }
         }
       })
@@ -249,6 +253,7 @@ export function useCompetitors() {
 
   return {
     queries: {
+      ready,
       competitors,
       loading,
       error,

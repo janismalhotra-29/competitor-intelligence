@@ -9,6 +9,7 @@ import { DiffDialog } from '@/components/changes/DiffDialog';
 import { CompareView } from '@/components/compare/CompareView';
 import { CompetitorView } from '@/components/competitor/CompetitorView';
 import { DigestView } from '@/components/digest/DigestView';
+import { Intro } from '@/components/intro/Intro';
 import { AddCompetitor } from '@/components/overview/AddCompetitor';
 import { OverviewView } from '@/components/overview/OverviewView';
 import { CommandMenu } from '@/components/shell/CommandMenu';
@@ -18,6 +19,7 @@ import { useAlerts } from '@/hooks/useAlerts';
 import { useCompetitors, type CheckResult } from '@/hooks/useCompetitors';
 import { useView } from '@/hooks/useView';
 import { domainOf, plural } from '@/lib/format';
+import { markGreeted, shouldGreet } from '@/lib/greeting';
 import type { Competitor } from '@/types';
 
 function announce(domain: string, result: CheckResult) {
@@ -44,6 +46,8 @@ export default function Home() {
   const [addOpen, setAddOpen] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [openCompetitorId, setOpenCompetitorId] = useState('');
+  // Undecided until the opening screen was closed, or asked for
+  const [introOpen, setIntroOpen] = useState<boolean | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -103,6 +107,7 @@ export default function Home() {
   const openCompetitor = competitors.find((c) => c.id === openCompetitorId);
   const shown = route.view === 'competitor' ? competitors.find((c) => c.id === route.competitorId) : undefined;
   const isEmpty = competitors.length === 0;
+  const greeting = !queries.loading && !isEmpty && (introOpen ?? shouldGreet());
 
   return (
     <>
@@ -137,7 +142,7 @@ export default function Home() {
           </div>
         )}
 
-        {queries.loading ? (
+        {queries.loading || (greeting && !queries.ready) ? (
           <p className="empty" role="status">
             Loading competitors…
           </p>
@@ -164,6 +169,7 @@ export default function Home() {
                 onCheck={checkById}
                 onCheckAll={checkAll}
                 onOpenChange={openChange}
+                onOpenIntro={() => setIntroOpen(true)}
               />
             )}
             {route.view === 'changes' && <ChangesView competitors={competitors} changesMap={queries.changesMap} onOpen={openChange} />}
@@ -192,6 +198,17 @@ export default function Home() {
         )}
       </main>
 
+      {greeting && queries.ready && (
+        <Intro
+          competitors={competitors}
+          changesMap={queries.changesMap}
+          pricingMap={queries.pricingMap}
+          onClose={() => {
+            markGreeted();
+            setIntroOpen(false);
+          }}
+        />
+      )}
       <CommandMenu
         open={searchOpen}
         onOpenChange={setSearchOpen}

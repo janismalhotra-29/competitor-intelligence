@@ -561,6 +561,222 @@ html body {
     right: 0.75rem;
   }
 
+  /* Opening screen: you in the middle, competitors around you */
+  .intro {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--page);
+    color: var(--ink);
+    outline: none;
+    transition: opacity 0.4s ease-in 0.12s;
+  }
+
+  .intro-leaving {
+    opacity: 0;
+  }
+
+  .intro-page {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+  }
+
+  .intro-head {
+    position: relative;
+    z-index: 1;
+    padding: clamp(1.25rem, 4vh, 2.75rem) 1.25rem 0;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .intro-head p {
+    margin-top: 0.5rem;
+    color: var(--muted);
+  }
+
+  .orbit {
+    position: relative;
+    min-height: 0;
+  }
+
+  .orbit-rings {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    fill: none;
+  }
+
+  .orbit-rings ellipse {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .orbit-rings line {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 5;
+    transition: opacity 0.2s;
+  }
+
+  .orbit-you,
+  .orbit-item {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 10rem;
+    /* The foot of the block stands on the ring */
+    height: 9rem;
+    margin: -6.25rem 0 0 -5rem;
+    justify-content: flex-end;
+    line-height: 1.3;
+    pointer-events: none;
+  }
+
+  .orbit-you {
+    z-index: 100;
+    height: 9rem;
+    margin-top: -9rem;
+  }
+
+  .orbit-you b {
+    font-family: var(--display);
+    font-size: 1.25rem;
+    line-height: 1.6rem;
+  }
+
+  .orbit-item {
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    will-change: transform;
+  }
+
+  .orbit-item:active {
+    cursor: grabbing;
+  }
+
+  .orbit-item > * {
+    pointer-events: auto;
+  }
+
+  .orbit-item b,
+  .orbit-item span {
+    padding-inline: 0.375rem;
+    background: var(--page);
+  }
+
+  .orbit-item span {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+
+  .orbit-item[aria-pressed='true'] b {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .orbit-aside b,
+  .orbit-aside span {
+    opacity: 0.75;
+  }
+
+  .block3d {
+    flex: none;
+    /* The shadow reaches out to the right; the block itself stays in the middle */
+    margin-right: -40px;
+    overflow: visible;
+  }
+
+  .block3d-shadow {
+    fill: rgb(20 32 26 / 0.2);
+  }
+
+  .intro-foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    min-height: 6.5rem;
+    margin-inline: clamp(1.25rem, 4vw, 3rem);
+    padding-block: 1rem;
+    border-top: 3px double var(--line-strong);
+  }
+
+  .intro-facts {
+    max-width: 44rem;
+  }
+
+  .intro-facts .link-btn {
+    margin-right: 1.25rem;
+  }
+
+  .intro-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 48rem) {
+    .intro-foot {
+      flex-direction: column;
+      align-items: stretch;
+      min-height: 11rem;
+    }
+
+    .intro-actions .btn {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .orbit-item {
+      font-size: 0.8125rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .orbit-rings ellipse {
+      stroke-dasharray: 1;
+      animation: ring 1.1s ease-out backwards;
+    }
+
+    .orbit-you {
+      animation: rise-you 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+    }
+  }
+
+  @keyframes ring {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes rise-you {
+    from {
+      opacity: 0;
+      transform: translateY(-4rem);
+    }
+  }
+
   /* 3D stage: painted blocks standing on the open page */
   .stage {
     position: relative;
