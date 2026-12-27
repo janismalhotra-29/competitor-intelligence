@@ -105,6 +105,20 @@ test.describe('dashboard', () => {
     await expect(page.getByRole('heading', { name: 'Plans and prices' })).toBeVisible();
   });
 
+  test('the website of a company can be seen as it was', async ({ page }) => {
+    await page.goto('/#competitor-kaam');
+    const stage = page.getByRole('region', { name: 'Their website today' });
+    await expect(stage.locator('canvas')).toBeVisible();
+    await expect(stage.getByText('Page 4 of 4')).toBeVisible();
+    await expect(stage.locator('.rise-tag', { hasText: 'Growth' })).toContainText('$18', { timeout: 20_000 });
+
+    await stage.getByRole('button', { name: 'Older page' }).click();
+    await page.getByRole('button', { name: 'Older page' }).click();
+    await expect(page.getByText('Page 2 of 4')).toBeVisible();
+    await expect(page.locator('.rise-tag', { hasText: 'Growth' })).toContainText('$14', { timeout: 20_000 });
+    await expect(page.getByText(/Added a careers link/).first()).toBeVisible();
+  });
+
   test('your own company is compared with the others', async ({ page }) => {
     await page.goto('/#compare');
     await expect(page.getByText('Fieldnote starts at $13 a month.')).toBeVisible();
@@ -130,6 +144,8 @@ test.describe('dashboard', () => {
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByRole('button', { name: 'Stop watching free trial' }).click();
     await expect(page.getByRole('list', { name: 'Your watch words' }).getByRole('listitem')).toHaveText(['Agency', 'customers will']);
+    await page.getByRole('group', { name: 'Ideas' }).getByRole('button', { name: 'refund' }).click();
+    await expect(page.getByRole('list', { name: 'Your watch words' })).toContainText('refund');
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Check ridgeline.example now' }).click();

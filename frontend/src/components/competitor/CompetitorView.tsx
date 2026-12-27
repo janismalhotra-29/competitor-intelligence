@@ -3,18 +3,21 @@
 import React, { useState } from 'react';
 import { ArrowClockwise, ArrowSquareOut, CaretLeft, DownloadSimple, Trash } from '@phosphor-icons/react';
 import { listChanges } from '@/lib/changes';
+import { SiteStage } from './SiteStage';
 import { ChangeList } from '@/components/changes/ChangeList';
 import { ActivityMap } from '@/components/overview/ActivityMap';
 import { Dialog } from '@/components/ui/Dialog';
-import { Screenshot, latestScreenshot } from '@/components/ui/Screenshot';
-import { domainOf, formatDateTime, formatPeriod, parseFeatures, timeAgo } from '@/lib/format';
-import type { Change, Competitor, PricingPlan, Snapshot } from '@/types';
+import { domainOf, formatPeriod, parseFeatures, timeAgo } from '@/lib/format';
+import type { Change, Competitor, OwnCompany, PriceRecord, PricingPlan, Snapshot } from '@/types';
 
 interface CompetitorViewProps {
   competitor: Competitor;
   snapshots: Snapshot[];
   changes: Change[];
   plans: PricingPlan[];
+  history: PriceRecord[];
+  color: string;
+  company: OwnCompany | null;
   checking: boolean;
   onCheck: () => void;
   onDownload: () => void;
@@ -22,10 +25,9 @@ interface CompetitorViewProps {
   onOpenChange: (competitorId: string, changeId: string) => void;
 }
 
-export function CompetitorView({ competitor, snapshots, changes, plans, checking, onCheck, onDownload, onRemove, onOpenChange }: CompetitorViewProps) {
+export function CompetitorView({ competitor, snapshots, changes, plans, history, color, company, checking, onCheck, onDownload, onRemove, onOpenChange }: CompetitorViewProps) {
   const [confirming, setConfirming] = useState(false);
   const domain = domainOf(competitor.url);
-  const screenshot = latestScreenshot(snapshots);
   const pageTitle = snapshots.find((s) => s.pageTitle)?.pageTitle;
 
   return (
@@ -58,30 +60,26 @@ export function CompetitorView({ competitor, snapshots, changes, plans, checking
         </div>
       </div>
 
-      <div className="profile">
-        <figure>
-          <Screenshot snapshot={screenshot} alt={`Latest screenshot of ${domain}`} />
-          {screenshot && <figcaption className="muted">Saved {formatDateTime(screenshot.capturedAt)}</figcaption>}
-        </figure>
-        <section aria-labelledby="plans-title">
-          <h2 id="plans-title">Plans and prices</h2>
-          {plans.length === 0 ? (
-            <p className="empty">No prices found on this page. Try watching their pricing page.</p>
-          ) : (
-            <ul className="plans">
-              {plans.map((plan) => (
-                <li key={plan.id}>
-                  <span className="plan-name">{plan.name}</span>
-                  <span className="plan-price">
-                    <b>{plan.price}</b> <span className="muted">{formatPeriod(plan.period)}</span>
-                  </span>
-                  {parseFeatures(plan.features).length > 0 && <span className="muted plan-features">{parseFeatures(plan.features).join(', ')}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      <SiteStage competitor={competitor} color={color} snapshots={snapshots} changes={changes} plans={plans} history={history} company={company} checking={checking} onCheck={onCheck} onOpenChange={onOpenChange} />
+
+      <section className="block" aria-labelledby="plans-title">
+        <h2 id="plans-title">Plans and prices</h2>
+        {plans.length === 0 ? (
+          <p className="empty">No prices found on this page. Try watching their pricing page.</p>
+        ) : (
+          <ul className="plans">
+            {plans.map((plan) => (
+              <li key={plan.id}>
+                <span className="plan-name">{plan.name}</span>
+                <span className="plan-price">
+                  <b>{plan.price}</b> <span className="muted">{formatPeriod(plan.period)}</span>
+                </span>
+                {parseFeatures(plan.features).length > 0 && <span className="muted plan-features">{parseFeatures(plan.features).join(', ')}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="block" aria-labelledby="activity-title">
         <h2 id="activity-title">Recent activity</h2>

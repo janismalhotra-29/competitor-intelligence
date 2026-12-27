@@ -22,6 +22,7 @@ import { useCompetitors, type CheckResult } from '@/hooks/useCompetitors';
 import { useOwnCompany } from '@/hooks/useOwnCompany';
 import { useView } from '@/hooks/useView';
 import { domainOf, plural } from '@/lib/format';
+import { competitorColors } from '@/lib/insights';
 import { openedAtStart } from '@/lib/greeting';
 import type { Competitor } from '@/types';
 
@@ -209,6 +210,9 @@ export default function Home() {
                   snapshots={queries.snapshotsMap[shown.id] ?? []}
                   changes={queries.changesMap[shown.id] ?? []}
                   plans={queries.pricingMap[shown.id] ?? []}
+                  history={queries.priceHistoryMap[shown.id] ?? []}
+                  color={competitorColors(competitors)[shown.id]}
+                  company={company}
                   checking={!!mutations.collectingMap[shown.id]}
                   onCheck={() => void check(shown)}
                   onDownload={() => void queries.downloadReport(shown.id, shown.url)}

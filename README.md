@@ -10,6 +10,8 @@ Companies change their prices and pages without telling anyone. This app watches
 
 ![The home page: a 3D model of prices around your own, what happened this week, before and after, and all competitors](docs/overview.png)
 
+![The page of one company: its website in 3D with older versions behind it, and a tower for every price](docs/company.png)
+
 | Compare two competitors | See a change in layers |
 | :--- | :--- |
 | ![Head to head comparison beside 3D price towers](docs/compare.png) | ![The old page, the new page and their differences](docs/what-changed.png) |
@@ -26,6 +28,7 @@ Companies change their prices and pages without telling anyone. This app watches
 - **Watches words you choose**, such as "free trial". You get an alert when one appears on a page or disappears from it.
 - **Finds old changes again** by word, competitor or size, and saves them as a file for Excel.
 - **Shows prices rise and fall in 3D**: your company in the middle, the competitors as towers around it, and a pink ring at your price. Play the last 12 weeks, or click a tower.
+- **Travels back in time**: every company has a 3D page with its website and all older versions behind it. Step back, and the prices of that day rise and fall beside it.
 - **Opens with everything it found**: websites, prices and changes come out of a light and form a slow 3D wheel. Click a card to see its numbers.
 - **Tells your team** through Slack or Discord, with a report every Monday.
 

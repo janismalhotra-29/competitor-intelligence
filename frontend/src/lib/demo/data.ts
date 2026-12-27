@@ -15,8 +15,8 @@ type DemoChange = {
   significance: 'HIGH' | 'MEDIUM' | 'LOW';
   analysis: string;
   chunks: DiffChunk[];
-  /** How much of the screenshot differs. Only the newest change has screenshots. */
-  marked?: { percent: number; pixels: number };
+  /** The picture that marks the differences, and how large they are. Only the newest changes have screenshots. */
+  marked?: { image: string; percent: number; pixels: number };
 };
 
 type DemoCompany = {
@@ -74,7 +74,6 @@ const COMPANIES: Record<string, DemoCompany> = {
           added('$29'),
           same('per person, monthly'),
         ),
-        marked: { percent: 2.6, pixels: 24006 },
       },
       change(5, 'LOW', 'The homepage now says that 4,000 teams use the product.', same('Business\n$24'), added('Trusted by 4,000 teams'), same('Security\nContact')),
       change(19, 'MEDIUM', 'The free trial is now 30 days instead of 14.', same('Try every feature'), removed('Free for 14 days'), added('Free for 30 days'), same('No card needed')),
@@ -102,7 +101,6 @@ const COMPANIES: Record<string, DemoCompany> = {
           added('GST-ready billing, WhatsApp reminders and Hindi support.'),
           same('Starter\n$6\nGrowth\n$18'),
         ),
-        marked: { percent: 0.19, pixels: 1792 },
       },
       change(14, 'HIGH', 'The Starter plan went from $5 to $6, and the Growth plan from $14 to $18.', same('Starter'), removed('$5'), added('$6'), same('Growth'), removed('$14'), added('$18')),
       change(21, 'LOW', 'Added a careers link to the footer.', same('About\nBlog'), added('Careers'), same('Contact')),
@@ -143,7 +141,6 @@ const COMPANIES: Record<string, DemoCompany> = {
           added('Summaries your team did not have to write\nNew: AI recaps of every project, every Friday.'),
           same('Basic\n$14\nPro\n$49'),
         ),
-        marked: { percent: 2.53, pixels: 23352 },
       },
       change(11, 'LOW', 'The footer now links to a status page.', same('Security'), added('Status'), same('Contact')),
       change(30, 'HIGH', 'The Basic plan is cheaper again. It went from $17 to $14.', same('Basic'), removed('$17'), added('$14'), same('Pro\n$49')),
@@ -170,7 +167,6 @@ const COMPANIES: Record<string, DemoCompany> = {
           added('Contracts, tasks and approvals together. Trusted by 900 studios.'),
           same('Lite\n$11\nPlus\n$20'),
         ),
-        marked: { percent: 0.12, pixels: 1060 },
       },
       change(9, 'MEDIUM', 'Approvals by email were added to the Plus plan.', same('Plus\nContracts'), added('Approve by email')),
       change(23, 'HIGH', 'The Lite plan went from $8 to $11, and the Plus plan from $16 to $20.', same('Lite'), removed('$8'), added('$11'), same('Plus'), removed('$16'), added('$20')),
@@ -181,6 +177,31 @@ const COMPANIES: Record<string, DemoCompany> = {
 };
 
 export const DEMO_IDS = Object.keys(COMPANIES);
+
+/** Per picture of a change: how much of the page is different, in percent and in pixels. Measured from the pictures in public/demo. */
+const MARKS: Record<string, [number, number]> = {
+  'northbeam-0': [2.73, 25181],
+  'northbeam-1': [0.05, 460],
+  'northbeam-2': [0.01, 71],
+  'kaam-0': [2.76, 25481],
+  'kaam-1': [0.03, 321],
+  'kaam-2': [0.04, 336],
+  'ridgeline-0': [0.06, 518],
+  'ridgeline-1': [0.03, 246],
+  'ridgeline-2': [0.02, 187],
+  'loomstead-0': [7.45, 68652],
+  'loomstead-1': [0.03, 248],
+  'loomstead-2': [0.03, 280],
+  'pactly-0': [0.04, 366],
+  'pactly-1': [0.03, 321],
+  'pactly-2': [0.11, 978],
+  'ridgeline-new': [5.96, 54940],
+};
+
+const marked = (picture: string): DemoChange['marked'] => {
+  const mark = MARKS[picture];
+  return mark && { image: `/demo/${picture}-marked.png`, percent: mark[0], pixels: mark[1] };
+};
 
 /** Waits to be found: the first check of Ridgeline in a visit reports this. */
 export const HIDDEN_CHANGE: DemoChange = {
@@ -197,7 +218,7 @@ export const HIDDEN_CHANGE: DemoChange = {
     same('monthly'),
     added('Agency\n$79\nmonthly'),
   ),
-  marked: { percent: 1.98, pixels: 18226 },
+  marked: marked('ridgeline-new'),
 };
 const HIDDEN_PRICES = { Solo: 9, Studio: 35, Agency: 79 };
 
@@ -219,8 +240,6 @@ const toRecord = (prices: Record<string, number>, recordedAt: string): PriceReco
 
 export const RIDGELINE_NEW_PLANS = toPlans('ridgeline', HIDDEN_PRICES);
 export const ridgelineNewRecord = (recordedAt: string) => toRecord(HIDDEN_PRICES, recordedAt);
-
-const image = (id: string, version: 'before' | 'after' | 'marked') => `/demo/${id}-${version}.png`;
 
 export type DemoState = {
   competitors: Competitor[];
@@ -286,8 +305,9 @@ export function createDemoState(): DemoState {
   for (const competitor of state.competitors) {
     const { id } = competitor;
     const { title, changes, prices, failedNight } = COMPANIES[id];
-    // The newest change, if recent, is the only one with screenshots on both sides
-    const newest = changes[0].marked ? changes[0].daysAgo : -1;
+    // There is a picture of the page after each of the last three changes, and one from before them
+    const pictured = changes.slice(0, 3);
+    const until = changes[3]?.daysAgo ?? NIGHTS;
 
     state.snapshots[id] = Array.from({ length: NIGHTS }, (_, days) => ({
       id: `${id}-${days}`,
@@ -295,12 +315,12 @@ export function createDemoState(): DemoState {
       pageTitle: title,
       status: days === failedNight ? 'FAILED' : 'SUCCESS',
       capturedAt: hoursAgo(night(days)),
-      screenshotUrl: days <= newest ? image(id, 'after') : days === newest + 1 ? image(id, 'before') : null,
+      screenshotUrl: days <= until ? `/demo/${id}-${pictured.filter((c) => c.daysAgo < days).length}.png` : null,
     }));
 
-    state.changes[id] = changes.map((source) => {
+    state.changes[id] = changes.map((source, i) => {
       const result = toChange(`${id}-change-${source.daysAgo}`, id, source, hoursAgo(night(source.daysAgo)), `${id}-${source.daysAgo + 1}`, `${id}-${source.daysAgo}`);
-      state.details[result.id] = source;
+      state.details[result.id] = { ...source, marked: marked(`${id}-${i}`) };
       if (source.significance !== 'LOW') state.alerts.push(toAlert(result, competitor, source.daysAgo > 0));
       return result;
     });

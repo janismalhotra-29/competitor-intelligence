@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createFloor, createStudio, cssColor } from './studio';
 import { RISE_WEEKS, firstOf, showValue, type Rise } from '@/lib/rise';
 
 const TALLEST = 4.4;
@@ -44,13 +44,13 @@ const nearest = (angle: number) => angle - FULL * Math.round(angle / FULL);
 
 /** Your company in the middle, the competitors in a ring around it. Their towers rise and fall as the weeks go by. */
 export class RiseScene {
+  private readonly studio: ReturnType<typeof createStudio>;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
   private readonly ring = new THREE.Group();
   private readonly labels = document.createElement('div');
   private readonly raycaster = new THREE.Raycaster();
-  private readonly environment: THREE.Texture;
   private readonly observers: { disconnect(): void }[] = [];
   private readonly block = new RoundedBoxGeometry(WIDTH, 1, WIDTH, 4, 0.09).translate(0, 0.5, 0);
   private readonly outline = new THREE.EdgesGeometry(new THREE.BoxGeometry(WIDTH, 1, WIDTH).translate(0, 0.5, 0));
@@ -77,29 +77,12 @@ export class RiseScene {
     private readonly calm: boolean,
     private readonly listeners: Listeners,
   ) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.studio = createStudio(this.scene);
+    this.renderer = this.studio.renderer;
+    this.scene.add(this.ring);
     this.labels.className = 'rise-labels';
     this.labels.setAttribute('aria-hidden', 'true');
     host.append(this.renderer.domElement, this.labels);
-
-    // Something to reflect, so that the towers look like polished glass
-    const generator = new THREE.PMREMGenerator(this.renderer);
-    this.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture;
-    generator.dispose();
-    this.scene.environment = this.environment;
-    this.scene.environmentIntensity = 0.45;
-
-    const sun = new THREE.DirectionalLight('#ffffff', 1.9);
-    sun.position.set(-6, 12, 8);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.radius = 4;
-    Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 35 });
-    const back = new THREE.DirectionalLight('#ffffff', 0.7);
-    back.position.set(8, 4, -6);
-    this.scene.add(sun, back, this.ring);
 
     const canvas = this.renderer.domElement;
     canvas.style.touchAction = 'pan-y';
@@ -176,9 +159,7 @@ export class RiseScene {
     this.clear();
     this.block.dispose();
     this.outline.dispose();
-    this.environment.dispose();
-    this.renderer.dispose();
-    this.renderer.domElement.remove();
+    this.studio.dispose();
     this.labels.remove();
   }
 
@@ -196,8 +177,7 @@ export class RiseScene {
   }
 
   private color(css: string) {
-    const name = css.match(/^var\((.+)\)$/)?.[1];
-    return new THREE.Color(name ? getComputedStyle(this.host).getPropertyValue(name).trim() : css);
+    return cssColor(this.host, css);
   }
 
   /** `angle` is null for your own tower, which stands in the middle. */
@@ -242,13 +222,7 @@ export class RiseScene {
 
   private addFloor() {
     const reach = this.radius + 2.6;
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(reach, 96).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: this.color('var(--paper)'), roughness: 0.35, metalness: 0, transparent: true, opacity: 0.86, alphaMap: fadingDisc() }),
-    );
-    floor.receiveShadow = true;
-    floor.renderOrder = 1;
-    this.ring.add(floor);
+    this.ring.add(createFloor(reach, this.color('var(--paper)')));
     for (const [at, opacity] of [
       [this.radius - 1.3, 0.16],
       [this.radius, 0.3],
@@ -440,17 +414,4 @@ export class RiseScene {
     const tower = this.find(event);
     this.listeners.onPick(tower && tower.id !== 'own' && tower.id !== this.picked ? tower.id : null);
   };
-}
-
-/** Solid in the middle, gone at the edge. */
-function fadingDisc(): THREE.Texture {
-  const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
-  const g = canvas.getContext('2d')!;
-  const fade = g.createRadialGradient(128, 128, 60, 128, 128, 128);
-  fade.addColorStop(0, '#fff');
-  fade.addColorStop(0.55, '#ccc');
-  fade.addColorStop(1, '#000');
-  g.fillStyle = fade;
-  g.fillRect(0, 0, 256, 256);
-  return new THREE.CanvasTexture(canvas);
 }

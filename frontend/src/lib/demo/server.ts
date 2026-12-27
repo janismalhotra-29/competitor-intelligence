@@ -34,7 +34,7 @@ async function check(id: string): Promise<Snapshot> {
     id: `${id}-check-${Date.now()}`,
     capturedAt: now,
     status: 'SUCCESS',
-    screenshotUrl: isNews ? '/demo/ridgeline-after.png' : previous.screenshotUrl,
+    screenshotUrl: isNews ? '/demo/ridgeline-new.png' : previous.screenshotUrl,
   };
   state.snapshots[id] = [snapshot, ...state.snapshots[id]];
 
@@ -81,7 +81,7 @@ function diff(competitorId: string, changeId: string) {
     aiSummary: change.aiSummary,
     visualDiff: source.marked
       ? {
-          diffImageUrl: `/demo/${competitorId}-marked.png`,
+          diffImageUrl: source.marked.image,
           diffPercentage: source.marked.percent,
           diffPixels: source.marked.pixels,
           totalPixels: 1280 * 720,
