@@ -38,9 +38,7 @@ describe('PricingService', () => {
 
     it('should return pricing plans for existing competitor', async () => {
       prismaMock.competitor.findUnique.mockResolvedValue({ id: 'comp-1' });
-      prismaMock.pricingPlan.findMany.mockResolvedValue([
-        { id: 'plan-1', name: 'Pro', price: '$29' },
-      ]);
+      prismaMock.pricingPlan.findMany.mockResolvedValue([{ id: 'plan-1', name: 'Pro', price: '$29' }]);
 
       const result = await service.getPricingByCompetitor('comp-1');
       expect(result).toHaveLength(1);
@@ -59,15 +57,16 @@ describe('PricingService', () => {
         id: 'comp-1',
         url: 'https://example.com',
         createdAt: new Date('2026-10-01'),
-        snapshots: [
-          { pageTitle: 'Example', capturedAt: new Date(), status: 'SUCCESS' },
-        ],
+        snapshots: [{ pageTitle: 'Example', capturedAt: new Date(), status: 'SUCCESS' }],
         changes: [
-          { hasChanges: true, diffSummary: 'Price change', detectedAt: new Date(), aiSummary: { significance: 'HIGH', analysis: 'Pro plan increased' } },
+          {
+            hasChanges: true,
+            diffSummary: 'Price change',
+            detectedAt: new Date(),
+            aiSummary: { significance: 'HIGH', analysis: 'Pro plan increased' },
+          },
         ],
-        pricing: [
-          { name: 'Pro', price: '$29', period: 'monthly', features: '["Feature A"]' },
-        ],
+        pricing: [{ name: 'Pro', price: '$29', period: 'monthly', features: '["Feature A"]' }],
         alerts: [],
       };
 
@@ -110,7 +109,9 @@ describe('PricingService', () => {
 
     it('should return the history oldest first with parsed plans', async () => {
       const recordedAt = new Date('2026-12-01');
-      prismaMock.priceRecord.findMany.mockResolvedValue([{ recordedAt, plans: '[{"name":"Pro","price":"$29","period":"monthly"}]' }]);
+      prismaMock.priceRecord.findMany.mockResolvedValue([
+        { recordedAt, plans: '[{"name":"Pro","price":"$29","period":"monthly"}]' },
+      ]);
 
       expect(await service.getPriceHistory('comp-1')).toEqual([
         { recordedAt, plans: [{ name: 'Pro', price: '$29', period: 'monthly' }] },
@@ -140,9 +141,7 @@ describe('PricingService', () => {
 
     it('should extract authentic heuristic plans when actual currency prices are present', async () => {
       prismaMock.competitor.findUnique.mockResolvedValue({ id: 'comp-1' });
-      prismaMock.pricingPlan.findMany.mockResolvedValue([
-        { id: 'plan-1', name: 'Pro', price: '$29' },
-      ]);
+      prismaMock.pricingPlan.findMany.mockResolvedValue([{ id: 'plan-1', name: 'Pro', price: '$29' }]);
 
       const result = await service.extractPricingFromText(
         'comp-1',

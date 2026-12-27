@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { BrowserService } from '../browser/browser.service.js';
 import { ScreenshotService } from './screenshot.service.js';
 import * as fs from 'fs';
@@ -87,7 +87,9 @@ describe('ScreenshotService', () => {
       try {
         const diffResult = await service.generateVisualDiff(snap1Id, snap2Id);
         expect(diffResult).toBeDefined();
-        expect(diffResult?.diffImageUrl).toBe(`/snapshots/visual-diff?oldSnapshotId=${snap1Id}&newSnapshotId=${snap2Id}`);
+        expect(diffResult?.diffImageUrl).toBe(
+          `/snapshots/visual-diff?oldSnapshotId=${snap1Id}&newSnapshotId=${snap2Id}`,
+        );
         expect(diffResult?.totalPixels).toBe(400);
         expect(diffResult?.diffPixels).toBe(25);
         expect(diffResult?.diffPercentage).toBe(6.25);

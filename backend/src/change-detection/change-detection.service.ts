@@ -1,9 +1,21 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { Snapshot } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiAnalysisService } from '../ai-analysis/ai-analysis.service.js';
 import { ScreenshotService } from '../screenshots/screenshot.service.js';
 import { WatchWordsService } from '../watch-words/watch-words.service.js';
+import { errorMessage } from '../common/errors.js';
 import { buildChangeExcerpt, diffPageText } from '../common/text-diff.js';
+
+/** The page text can be very long, and the difference already has the part that matters. */
+const toHeader = (snapshot: Snapshot | null) =>
+  snapshot && {
+    id: snapshot.id,
+    capturedAt: snapshot.capturedAt,
+    pageTitle: snapshot.pageTitle,
+    url: snapshot.url,
+    screenshotUrl: snapshot.screenshotUrl,
+  };
 
 @Injectable()
 export class ChangeDetectionService {
@@ -22,20 +34,22 @@ export class ChangeDetectionService {
    */
   normalizeTextForComparison(text: string): string {
     if (!text) return '';
-    return text
-      // Relative time (e.g. "5 minutes ago", "1 hour ago", "3 days ago")
-      .replace(/\b\d+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s+ago\b/gi, '')
-      // Clock times (e.g. 10:45:12 AM, 14:30)
-      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\b/g, '')
-      // ISO and standard date formats (e.g. 2026-10-19, Oct 19, 2026, 19/10/2026)
-      .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '')
-      .replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4}\b/gi, '')
-      .replace(/\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}\b/g, '')
-      // Hex session/CSRF tokens (32+ chars)
-      .replace(/\b[a-f0-9]{32,64}\b/gi, '')
-      // Whitespace collapse
-      .replace(/\s+/g, ' ')
-      .trim();
+    return (
+      text
+        // Relative time (e.g. "5 minutes ago", "1 hour ago", "3 days ago")
+        .replace(/\b\d+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s+ago\b/gi, '')
+        // Clock times (e.g. 10:45:12 AM, 14:30)
+        .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\b/g, '')
+        // ISO and standard date formats (e.g. 2026-10-19, Oct 19, 2026, 19/10/2026)
+        .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '')
+        .replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{4}\b/gi, '')
+        .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g, '')
+        // Hex session/CSRF tokens (32+ chars)
+        .replace(/\b[a-f0-9]{32,64}\b/gi, '')
+        // Whitespace collapse
+        .replace(/\s+/g, ' ')
+        .trim()
+    );
   }
 
   async detectChangesForNewSnapshot(newSnapshotId: string, competitorId: string) {
@@ -75,65 +89,41 @@ export class ChangeDetectionService {
     const oldRawText = previousSnapshot.extractedText || '';
     const newRawText = latestSnapshot.extractedText || '';
 
-    // Check raw equality
+    const saveChange = (hasChanges: boolean, diffSummary: string) =>
+      this.prisma.change.create({
+        data: {
+          competitorId,
+          oldSnapshotId: previousSnapshot.id,
+          newSnapshotId: latestSnapshot.id,
+          hasChanges,
+          diffSummary,
+        },
+      });
+
     if (oldRawText === newRawText) {
       this.logger.log(`No textual changes detected for competitor ${competitorId}`);
-      await this.prisma.change.create({
-        data: {
-          competitorId,
-          oldSnapshotId: previousSnapshot.id,
-          newSnapshotId: latestSnapshot.id,
-          hasChanges: false,
-          diffSummary: 'No changes detected.',
-        },
-      });
+      await saveChange(false, 'No changes detected.');
       return;
     }
 
-    // Check normalized equality to filter dynamic noise
     // Whitespace is ignored so that a layout or line-break difference is not reported as a change
-    const normalizedOld = this.normalizeTextForComparison(oldRawText).replace(/\s/g, '');
-    const normalizedNew = this.normalizeTextForComparison(newRawText).replace(/\s/g, '');
-
-    if (normalizedOld === normalizedNew) {
+    const withoutNoise = (text: string) => this.normalizeTextForComparison(text).replace(/\s/g, '');
+    if (withoutNoise(oldRawText) === withoutNoise(newRawText)) {
       this.logger.log(`Dynamic content noise filtered out; no substantive change for competitor ${competitorId}`);
-      await this.prisma.change.create({
-        data: {
-          competitorId,
-          oldSnapshotId: previousSnapshot.id,
-          newSnapshotId: latestSnapshot.id,
-          hasChanges: false,
-          diffSummary: 'No meaningful changes detected (dynamic noise filtered).',
-        },
-      });
+      await saveChange(false, 'No meaningful changes detected (dynamic noise filtered).');
       return;
     }
 
-    // Meaningful differences exist
     const differences = diffPageText(oldRawText, newRawText);
 
-    let addedCount = 0;
-    let removedCount = 0;
-    let changedChars = 0;
+    const added = differences.filter((part) => part.added);
+    const removed = differences.filter((part) => part.removed);
+    const changedChars = [...added, ...removed].reduce((sum, part) => sum + part.value.length, 0);
 
-    differences.forEach((part) => {
-      if (part.added) addedCount++;
-      if (part.removed) removedCount++;
-      if (part.added || part.removed) changedChars += part.value.length;
-    });
-
-    const diffSummary = `Detected ${addedCount} added block(s) and ${removedCount} removed block(s).`;
+    const diffSummary = `Detected ${added.length} added block(s) and ${removed.length} removed block(s).`;
     this.logger.log(`Meaningful changes detected: ${diffSummary}`);
 
-    const change = await this.prisma.change.create({
-      data: {
-        competitorId,
-        oldSnapshotId: previousSnapshot.id,
-        newSnapshotId: latestSnapshot.id,
-        hasChanges: true,
-        diffSummary,
-      },
-    });
+    const change = await saveChange(true, diffSummary);
 
     this.watchWords.alertOnMentions(change, oldRawText, newRawText).catch((err) => {
       this.logger.error('Could not check the watch words', err);
@@ -147,7 +137,7 @@ export class ChangeDetectionService {
     // Pre-compute visual pixel diff in the background if screenshots are ready
     if (previousSnapshot.id && latestSnapshot.id) {
       this.screenshotService.generateVisualDiff(previousSnapshot.id, latestSnapshot.id).catch((err) => {
-        this.logger.warn(`Failed to pre-compute visual diff for change ${change.id}: ${err?.message}`);
+        this.logger.warn(`Failed to pre-compute visual diff for change ${change.id}: ${errorMessage(err)}`);
       });
     }
   }
@@ -189,8 +179,8 @@ export class ChangeDetectionService {
     if (oldSnapshot?.id && newSnapshot?.id) {
       try {
         visualDiff = await this.screenshotService.generateVisualDiff(oldSnapshot.id, newSnapshot.id);
-      } catch (err: any) {
-        this.logger.warn(`Could not load visual diff for change ${changeId}: ${err?.message}`);
+      } catch (err) {
+        this.logger.warn(`Could not load visual diff for change ${changeId}: ${errorMessage(err)}`);
       }
     }
 
@@ -200,24 +190,8 @@ export class ChangeDetectionService {
       detectedAt: change.detectedAt,
       diffSummary: change.diffSummary,
       hasChanges: change.hasChanges,
-      oldSnapshot: oldSnapshot
-        ? {
-            id: oldSnapshot.id,
-            capturedAt: oldSnapshot.capturedAt,
-            pageTitle: oldSnapshot.pageTitle,
-            url: oldSnapshot.url,
-            screenshotUrl: oldSnapshot.screenshotUrl,
-          }
-        : null,
-      newSnapshot: newSnapshot
-        ? {
-            id: newSnapshot.id,
-            capturedAt: newSnapshot.capturedAt,
-            pageTitle: newSnapshot.pageTitle,
-            url: newSnapshot.url,
-            screenshotUrl: newSnapshot.screenshotUrl,
-          }
-        : null,
+      oldSnapshot: toHeader(oldSnapshot),
+      newSnapshot: toHeader(newSnapshot),
       diffChunks,
       aiSummary: change.aiSummary,
       visualDiff,

@@ -35,9 +35,7 @@ describe('ScreenshotsController', () => {
     serviceMock.getScreenshotPathBySnapshotId.mockReturnValue(null);
     const mockRes = { setHeader: vi.fn() } as any;
 
-    await expect(controller.getScreenshot('invalid-snap', mockRes)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(controller.getScreenshot('invalid-snap', mockRes)).rejects.toThrow(NotFoundException);
   });
 
   it('should stream file with appropriate headers if screenshot exists', async () => {
@@ -61,9 +59,7 @@ describe('ScreenshotsController', () => {
   describe('getVisualDiff', () => {
     it('should throw BadRequestException if snapshot ids are missing in query parameters', async () => {
       const mockRes = { setHeader: vi.fn() } as any;
-      await expect(controller.getVisualDiff('', '', '', '', mockRes)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(controller.getVisualDiff('', '', '', '', mockRes)).rejects.toThrow(BadRequestException);
     });
 
     it('should throw NotFoundException if diff path and generation both fail', async () => {
@@ -71,9 +67,7 @@ describe('ScreenshotsController', () => {
       serviceMock.generateVisualDiff.mockResolvedValue(null);
       const mockRes = { setHeader: vi.fn() } as any;
 
-      await expect(controller.getVisualDiff('snap-1', 'snap-2', '', '', mockRes)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(controller.getVisualDiff('snap-1', 'snap-2', '', '', mockRes)).rejects.toThrow(NotFoundException);
     });
 
     it('should serve visual diff image with correct headers via query params', async () => {
@@ -109,9 +103,7 @@ describe('ScreenshotsController', () => {
 
   describe('getVisualDiffMeta', () => {
     it('should throw BadRequestException if snapshot ids are missing in query parameters', async () => {
-      await expect(controller.getVisualDiffMeta('', '', '', '')).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(controller.getVisualDiffMeta('', '', '', '')).rejects.toThrow(BadRequestException);
     });
 
     it('should return metadata if diff generated successfully', async () => {

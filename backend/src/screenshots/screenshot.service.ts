@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as path from 'path';
 import * as fs from 'fs';
-import pixelmatch from 'pixelmatch';
-import { PNG } from 'pngjs';
+import { compareImages } from './image-diff.js';
+import { errorMessage } from '../common/errors.js';
 import { BrowserService } from '../browser/browser.service.js';
 
 export interface VisualDiffResult {
@@ -13,6 +13,9 @@ export interface VisualDiffResult {
   width: number;
   height: number;
 }
+
+/** Ids become part of a file name, so they must not be able to point to another folder. */
+const isSafeId = (id: string) => /^[\w-]+$/.test(id);
 
 @Injectable()
 export class ScreenshotService {
@@ -39,8 +42,8 @@ export class ScreenshotService {
       this.logger.log(`Screenshot saved successfully: ${filename}`);
 
       return `/snapshots/${snapshotId}/screenshot`;
-    } catch (error: any) {
-      this.logger.warn(`Screenshot capture failed gracefully for ${url}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Screenshot capture failed gracefully for ${url}: ${errorMessage(error)}`);
       return null;
     }
   }
@@ -49,7 +52,7 @@ export class ScreenshotService {
    * Securely resolves a screenshot file path by snapshotId, preventing directory traversal.
    */
   getScreenshotPathBySnapshotId(snapshotId: string): string | null {
-    if (!/^[a-zA-Z0-9\-_]+$/.test(snapshotId)) {
+    if (!isSafeId(snapshotId)) {
       return null;
     }
 
@@ -67,35 +70,9 @@ export class ScreenshotService {
     return resolvedPath;
   }
 
-  /**
-   * Pads an image to the target dimensions if width/height differ between snapshots.
-   */
-  private padPng(src: PNG, targetWidth: number, targetHeight: number): PNG {
-    if (src.width === targetWidth && src.height === targetHeight) {
-      return src;
-    }
-    const dst = new PNG({ width: targetWidth, height: targetHeight });
-    dst.data.fill(255); // initialize with white background
-    for (let y = 0; y < src.height; y++) {
-      for (let x = 0; x < src.width; x++) {
-        const srcIdx = (y * src.width + x) * 4;
-        const dstIdx = (y * targetWidth + x) * 4;
-        dst.data[dstIdx] = src.data[srcIdx];
-        dst.data[dstIdx + 1] = src.data[srcIdx + 1];
-        dst.data[dstIdx + 2] = src.data[srcIdx + 2];
-        dst.data[dstIdx + 3] = src.data[srcIdx + 3];
-      }
-    }
-    return dst;
-  }
-
-  /**
-   * Generates a pixel-level visual difference heatmap between two snapshots.
-   * Renders onto the 100% sharp current screenshot with fluorescent neon red on altered areas,
-   * avoiding blurry ghosting or overlapping text artifacts.
-   */
+  /** Marks on the new screenshot what is different from the old one. The result is kept, as it never changes. */
   async generateVisualDiff(oldSnapshotId: string, newSnapshotId: string): Promise<VisualDiffResult | null> {
-    if (!/^[a-zA-Z0-9\-_]+$/.test(oldSnapshotId) || !/^[a-zA-Z0-9\-_]+$/.test(newSnapshotId)) {
+    if (!isSafeId(oldSnapshotId) || !isSafeId(newSnapshotId)) {
       return null;
     }
 
@@ -127,82 +104,19 @@ export class ScreenshotService {
     try {
       this.logger.log(`Generating visual pixel diff between ${oldSnapshotId} and ${newSnapshotId}`);
 
-      const oldBuf = fs.readFileSync(oldPath);
-      const newBuf = fs.readFileSync(newPath);
-
-      const oldImg = PNG.sync.read(oldBuf);
-      const newImg = PNG.sync.read(newBuf);
-
-      const width = Math.max(oldImg.width, newImg.width);
-      const height = Math.max(oldImg.height, newImg.height);
-
-      const oldPadded = this.padPng(oldImg, width, height);
-      const newPadded = this.padPng(newImg, width, height);
-
-      // Create a clean, crisp background using the sharp current screenshot (slightly dimmed for readability)
-      const diffImg = new PNG({ width, height });
-      for (let i = 0; i < newPadded.data.length; i += 4) {
-        const r = newPadded.data[i];
-        const g = newPadded.data[i + 1];
-        const b = newPadded.data[i + 2];
-        const a = newPadded.data[i + 3];
-
-        // Soft contrast preservation: keeps background sharp and perfectly legible
-        diffImg.data[i] = Math.round(r * 0.75);
-        diffImg.data[i + 1] = Math.round(g * 0.75);
-        diffImg.data[i + 2] = Math.round(b * 0.75);
-        diffImg.data[i + 3] = a;
-      }
-
-      // Compute exact diff mask using pixelmatch
-      const maskImg = new PNG({ width, height });
-      const diffPixels = pixelmatch(
-        oldPadded.data,
-        newPadded.data,
-        maskImg.data,
-        width,
-        height,
-        {
-          threshold: 0.2, // Clean threshold eliminates fuzzy sub-pixel anti-aliasing noise
-          includeAA: false,
-          diffMask: true,
-        }
-      );
-
-      // Paint changed pixels with high-visibility fluorescent neon red
-      for (let i = 0; i < maskImg.data.length; i += 4) {
-        if (maskImg.data[i + 3] > 0 && (maskImg.data[i] > 0 || maskImg.data[i + 1] > 0 || maskImg.data[i + 2] > 0)) {
-          diffImg.data[i] = 255;
-          diffImg.data[i + 1] = 0;
-          diffImg.data[i + 2] = 80;
-          diffImg.data[i + 3] = 255;
-        }
-      }
-
-      const totalPixels = width * height;
-      const diffPercentage = Number(((diffPixels / totalPixels) * 100).toFixed(2));
-
-      // Save diff image and meta
-      const diffBuffer = PNG.sync.write(diffImg);
-      fs.writeFileSync(diffPath, diffBuffer);
-
-      const meta = {
-        diffPercentage,
-        diffPixels,
-        totalPixels,
-        width,
-        height,
-      };
+      const { image, meta } = compareImages(fs.readFileSync(oldPath), fs.readFileSync(newPath));
+      fs.writeFileSync(diffPath, image);
       fs.writeFileSync(metaPath, JSON.stringify(meta), 'utf8');
-
-      this.logger.log(`Visual diff completed: ${diffPercentage}% visual pixels changed (${diffPixels} / ${totalPixels})`);
+      this.logger.log(`Visual diff completed: ${meta.diffPercentage}% of the pixels changed`);
 
       return {
         diffImageUrl: `/snapshots/visual-diff?oldSnapshotId=${oldSnapshotId}&newSnapshotId=${newSnapshotId}`,
         ...meta,
       };
-    } catch (err: any) {
-      this.logger.error(`Error generating visual diff between ${oldSnapshotId} and ${newSnapshotId}: ${err?.message}`);
+    } catch (error) {
+      this.logger.error(
+        `Error generating visual diff between ${oldSnapshotId} and ${newSnapshotId}: ${errorMessage(error)}`,
+      );
       return null;
     }
   }
@@ -211,7 +125,7 @@ export class ScreenshotService {
    * Securely resolves a visual diff screenshot file path, preventing directory traversal.
    */
   getVisualDiffPath(oldSnapshotId: string, newSnapshotId: string): string | null {
-    if (!/^[a-zA-Z0-9\-_]+$/.test(oldSnapshotId) || !/^[a-zA-Z0-9\-_]+$/.test(newSnapshotId)) {
+    if (!isSafeId(oldSnapshotId) || !isSafeId(newSnapshotId)) {
       return null;
     }
 

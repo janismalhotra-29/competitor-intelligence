@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { SnapshotsService } from './snapshots.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { CrawlerService } from '../crawler/crawler.service';
-import { ChangeDetectionService } from '../change-detection/change-detection.service';
-import { PricingService } from '../pricing/pricing.service';
+import { SnapshotsService } from './snapshots.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CrawlerService } from '../crawler/crawler.service.js';
+import { ChangeDetectionService } from '../change-detection/change-detection.service.js';
+import { PricingService } from '../pricing/pricing.service.js';
 import { ScreenshotService } from '../screenshots/screenshot.service.js';
 import { NotFoundException } from '@nestjs/common';
 
@@ -78,7 +78,7 @@ describe('SnapshotsService', () => {
       url: 'https://example.com',
       createdAt: new Date(),
     });
-    
+
     vi.mocked(crawler.crawlPublicPage).mockResolvedValue({
       url: 'https://example.com',
       pageTitle: 'Test Title',
@@ -97,6 +97,7 @@ describe('SnapshotsService', () => {
       metadata: '{"desc":"test"}',
       status: 'SUCCESS',
       capturedAt: new Date(),
+      screenshotUrl: null,
     });
 
     const result = await service.triggerCollection('comp-1');

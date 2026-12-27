@@ -1,47 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-
-export interface CompetitorBenchmarkSummary {
-  id: string;
-  url: string;
-  domain: string;
-  headline: string;
-  velocity: 'HIGH' | 'MODERATE' | 'LOW';
-  totalChanges: number;
-  totalSnapshots: number;
-  lastChecked: Date | null;
-  pricingTiers: {
-    name: string;
-    price: string | null;
-    period: string | null;
-    features: string[];
-  }[];
-}
-
-export interface FeatureMatrixItem {
-  feature: string;
-  availability: Record<string, boolean>; // domain -> boolean
-}
-
-export interface BattlecardPayload {
-  generatedAt: string;
-  totalCompetitors: number;
-  mostActiveCompetitor: string;
-  lowestEntryPrice: string;
-  totalTrackedFeatures: number;
-  competitors: CompetitorBenchmarkSummary[];
-  featureMatrix: FeatureMatrixItem[];
-  strategicSummary: string;
-  markdownReport: string;
-}
-
-function extractDomain(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url.replace(/https?:\/\//, '').split('/')[0] || url;
-  }
-}
+import { extractDomain } from '../common/domain.js';
+import { parseFeatures } from '../common/plan-features.js';
+import {
+  buildBattlecardReport,
+  type BattlecardPayload,
+  type CompetitorBenchmarkSummary,
+  type FeatureMatrixItem,
+} from './battlecard-report.js';
 
 interface PricedTier {
   price: string | null;
@@ -117,22 +83,12 @@ export class BattlecardService {
         velocity = 'MODERATE';
       }
 
-      const pricingTiers = c.pricing.map((p) => {
-        let features: string[] = [];
-        if (p.features) {
-          try {
-            features = Array.isArray(p.features) ? p.features : JSON.parse(p.features);
-          } catch {
-            features = [p.features];
-          }
-        }
-        return {
-          name: p.name,
-          price: p.price,
-          period: p.period,
-          features,
-        };
-      });
+      const pricingTiers = c.pricing.map(({ name, price, period, features }) => ({
+        name,
+        price,
+        period,
+        features: parseFeatures(features),
+      }));
 
       return {
         id: c.id,
@@ -147,7 +103,6 @@ export class BattlecardService {
       };
     });
 
-    // 1. Compile Unique Features for Matrix
     const customFeaturesSet = new Set<string>();
     competitors.forEach((c) => {
       c.pricingTiers.forEach((p) => {
@@ -161,7 +116,7 @@ export class BattlecardService {
 
       competitors.forEach((c) => {
         availability[c.domain] = c.pricingTiers.some((p) =>
-          p.features.some((f) => f.trim().toLowerCase() === feature.toLowerCase())
+          p.features.some((f) => f.trim().toLowerCase() === feature.toLowerCase()),
         );
       });
 
@@ -171,7 +126,6 @@ export class BattlecardService {
       };
     });
 
-    // 2. Metrics & Rankings
     const totalCompetitors = competitors.length;
     let mostActiveCompetitor = 'None';
     let highestChanges = 0;
@@ -185,7 +139,7 @@ export class BattlecardService {
 
     const lowestEntryPrice = summarizeLowestPrices(competitors.flatMap((c) => c.pricingTiers));
 
-    // 3. Strategic summary, built only from recorded data
+    // Built only from recorded data
     const pricedCount = competitors.filter((c) => c.pricingTiers.length > 0).length;
 
     const strategicSummary =
@@ -198,8 +152,7 @@ export class BattlecardService {
         : 'No published pricing has been found yet. ') +
       `${featureMatrix.length} feature(s) were identified from their pricing pages.`;
 
-    // 4. Generate Comprehensive Markdown Report
-    const markdownReport = this.buildMarkdownBattlecard({
+    const battlecard = {
       generatedAt: new Date().toISOString(),
       totalCompetitors,
       mostActiveCompetitor,
@@ -208,67 +161,7 @@ export class BattlecardService {
       competitors,
       featureMatrix,
       strategicSummary,
-    });
-
-    return {
-      generatedAt: new Date().toISOString(),
-      totalCompetitors,
-      mostActiveCompetitor,
-      lowestEntryPrice,
-      totalTrackedFeatures: featureMatrix.length,
-      competitors,
-      featureMatrix,
-      strategicSummary,
-      markdownReport,
     };
-  }
-
-  private buildMarkdownBattlecard(data: Omit<BattlecardPayload, 'markdownReport'>): string {
-    const domains = data.competitors.map((c) => c.domain);
-
-    let matrixHeader = `| Feature Capability | ${domains.join(' | ')} |\n`;
-    matrixHeader += `| :--- | ${domains.map(() => ':---:').join(' | ')} |\n`;
-
-    let matrixRows = '';
-    data.featureMatrix.forEach((item) => {
-      const checks = domains
-        .map((d) => (item.availability[d] ? '✅ Yes' : '—'))
-        .join(' | ');
-      matrixRows += `| **${item.feature}** | ${checks} |\n`;
-    });
-
-    let compRows = '';
-    data.competitors.forEach((c) => {
-      const pricingStr =
-        c.pricingTiers.length > 0
-          ? c.pricingTiers.map((p) => `${p.name} (${p.price || 'Free'})`).join(', ')
-          : 'Standard / Not Listed';
-      compRows += `| [${c.domain}](${c.url}) | **${c.velocity}** | ${c.totalChanges} | ${c.totalSnapshots} | ${pricingStr} |\n`;
-    });
-
-    return `# Executive Competitive Battlecard & Benchmarking Report
-*Generated on: ${new Date(data.generatedAt).toLocaleString()}*
-
----
-
-## 1. Executive Market Summary
-> ${data.strategicSummary}
-
----
-
-## 2. Competitive Landscape & Velocity Index
-| Competitor Domain | Activity Velocity | Updates Detected | Viewport Snapshots | Pricing Model |
-| :--- | :---: | :---: | :---: | :--- |
-${compRows}
----
-
-## 3. Cross-Competitor Capability & Feature Matrix
-${matrixHeader}${matrixRows}
----
-
-## 4. Key Takeaways
-- **Most active competitor:** ${data.mostActiveCompetitor}
-- **Lowest entry price:** ${data.lowestEntryPrice}
-`;
+    return { ...battlecard, markdownReport: buildBattlecardReport(battlecard) };
   }
 }

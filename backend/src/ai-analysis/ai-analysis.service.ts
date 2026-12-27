@@ -7,8 +7,12 @@ import { AlertsService } from '../alerts/alerts.service.js';
 import { createOpenAiClient, getOpenAiModel } from '../common/openai.js';
 
 const AnalysisSchema = z.object({
-  analysis: z.string().describe("What changed, for someone who knows nothing about business or software. One to three short sentences in simple everyday words, with the old and the new price when a price changed. No jargon."),
-  significance: z.enum(["HIGH", "MEDIUM", "LOW", "NONE"]).describe("The business impact level of these changes.")
+  analysis: z
+    .string()
+    .describe(
+      'What changed, for someone who knows nothing about business or software. One to three short sentences in simple everyday words, with the old and the new price when a price changed. No jargon.',
+    ),
+  significance: z.enum(['HIGH', 'MEDIUM', 'LOW', 'NONE']).describe('The business impact level of these changes.'),
 });
 
 @Injectable()
@@ -18,7 +22,7 @@ export class AiAnalysisService {
 
   constructor(
     private prisma: PrismaService,
-    private alertsService: AlertsService
+    private alertsService: AlertsService,
   ) {
     this.openai = createOpenAiClient();
     if (!this.openai) {

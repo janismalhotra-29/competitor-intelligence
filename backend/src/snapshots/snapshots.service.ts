@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CrawlerService } from '../crawler/crawler.service.js';
 import { ChangeDetectionService } from '../change-detection/change-detection.service.js';
@@ -7,6 +7,8 @@ import { ScreenshotService } from '../screenshots/screenshot.service.js';
 
 @Injectable()
 export class SnapshotsService {
+  private readonly logger = new Logger(SnapshotsService.name);
+
   constructor(
     private prisma: PrismaService,
     private crawler: CrawlerService,
@@ -17,7 +19,7 @@ export class SnapshotsService {
 
   async triggerCollection(competitorId: string) {
     const competitor = await this.prisma.competitor.findUnique({
-      where: { id: competitorId }
+      where: { id: competitorId },
     });
 
     if (!competitor) {
@@ -34,32 +36,37 @@ export class SnapshotsService {
         extractedText: result.extractedText,
         metadata: result.metadata ? JSON.stringify(result.metadata) : null,
         status: result.status,
-        capturedAt: result.capturedAt
-      }
+        capturedAt: result.capturedAt,
+      },
     });
 
     if (snapshot.status === 'SUCCESS') {
       // Capture desktop screenshot in the background
-      this.screenshotService.captureScreenshot(competitor.url, snapshot.id).then(async (screenshotUrl) => {
-        if (screenshotUrl) {
-          await this.prisma.snapshot.update({
-            where: { id: snapshot.id },
-            data: { screenshotUrl },
-          });
-        }
-      }).catch(err => {
-        console.error('Visual screenshot capture failed:', err);
-      });
+      this.screenshotService
+        .captureScreenshot(competitor.url, snapshot.id)
+        .then(async (screenshotUrl) => {
+          if (screenshotUrl) {
+            await this.prisma.snapshot.update({
+              where: { id: snapshot.id },
+              data: { screenshotUrl },
+            });
+          }
+        })
+        .catch((err) => {
+          this.logger.error('Could not save a screenshot', err);
+        });
 
       // Run change detection asynchronously so we don't block the API response
-      this.changeDetection.detectChangesForNewSnapshot(snapshot.id, competitorId).catch(err => {
-        console.error('Change detection failed:', err);
+      this.changeDetection.detectChangesForNewSnapshot(snapshot.id, competitorId).catch((err) => {
+        this.logger.error('Could not look for changes', err);
       });
 
       // Extract pricing tiers in the background
-      this.pricingService.extractPricingFromText(competitorId, snapshot.id, snapshot.extractedText || '').catch(err => {
-        console.error('Pricing extraction failed:', err);
-      });
+      this.pricingService
+        .extractPricingFromText(competitorId, snapshot.id, snapshot.extractedText || '')
+        .catch((err) => {
+          this.logger.error('Could not read the prices', err);
+        });
     }
 
     return snapshot;

@@ -89,7 +89,9 @@ export function isPrivateOrReservedIp(ip: string): boolean {
  * - Disallows private/reserved IP addresses and internal hostnames
  * - Resolves hostname via DNS and checks all returned IPs
  */
-export async function validatePublicUrl(urlString: string): Promise<{ valid: boolean; reason?: string; parsedUrl?: URL }> {
+export async function validatePublicUrl(
+  urlString: string,
+): Promise<{ valid: boolean; reason?: string; parsedUrl?: URL }> {
   try {
     const parsed = new URL(urlString);
 

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as cheerio from 'cheerio';
 import { BrowserService } from '../browser/browser.service.js';
+import { errorMessage } from '../common/errors.js';
 import { validatePublicUrl } from '../common/url-validator.js';
 import { isPathAllowed, parseRobots, type RobotsRule } from './robots.js';
 
@@ -8,7 +9,7 @@ export interface CrawlResult {
   url: string;
   pageTitle: string | null;
   extractedText: string | null;
-  metadata: Record<string, any> | null;
+  metadata: Record<string, unknown> | null;
   status: 'SUCCESS' | 'FAILED';
   capturedAt: Date;
 }
@@ -74,8 +75,9 @@ export class CrawlerService {
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         },
         signal: AbortSignal.timeout(10000),
         redirect: 'manual', // Check redirects to prevent redirect-based SSRF
@@ -137,7 +139,9 @@ export class CrawlerService {
         const rendered = await this.renderHtml(url);
         // Saving the near-empty page instead would look as if everything on it had been removed
         if (!rendered) {
-          return this.createFailedResult(url, timestamp, { error: 'This page needs a browser, and it could not be opened in one' });
+          return this.createFailedResult(url, timestamp, {
+            error: 'This page needs a browser, and it could not be opened in one',
+          });
         }
         page = this.readHtml(rendered);
       }
@@ -150,15 +154,15 @@ export class CrawlerService {
         status: 'SUCCESS',
         capturedAt: timestamp,
       };
-    } catch (error: any) {
-      if (retriesRemaining > 0 && error?.name !== 'AbortError') {
-        this.logger.warn(`Retrying fetch for ${url} after transient error: ${error?.message}`);
+    } catch (error) {
+      if (retriesRemaining > 0 && !(error instanceof Error && error.name === 'AbortError')) {
+        this.logger.warn(`Retrying fetch for ${url} after transient error: ${errorMessage(error)}`);
         await new Promise((r) => setTimeout(r, 1000));
         return this.fetchWithRetry(url, parsedUrl, timestamp, retriesRemaining - 1);
       }
 
-      this.logger.error(`Error crawling ${url}: ${error?.message}`);
-      return this.createFailedResult(url, timestamp, { error: error?.message || 'Crawl failed' });
+      this.logger.error(`Error crawling ${url}: ${errorMessage(error)}`);
+      return this.createFailedResult(url, timestamp, { error: errorMessage(error) || 'Crawl failed' });
     }
   }
 
@@ -204,8 +208,8 @@ export class CrawlerService {
         const html = await page.content();
         return html.length > MAX_BODY_BYTES ? null : html;
       });
-    } catch (error: any) {
-      this.logger.warn(`Could not open ${url} in a browser: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Could not open ${url} in a browser: ${errorMessage(error)}`);
       return null;
     }
   }
@@ -254,7 +258,7 @@ export class CrawlerService {
   private createFailedResult(
     url: string,
     timestamp: Date,
-    metadata: Record<string, any> | null = null,
+    metadata: Record<string, unknown> | null = null,
   ): CrawlResult {
     return {
       url,

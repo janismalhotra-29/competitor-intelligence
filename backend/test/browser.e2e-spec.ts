@@ -9,7 +9,9 @@ import { CrawlerService } from '../src/crawler/crawler.service.js';
 vi.mock('../src/common/url-validator.js', () => ({
   validatePublicUrl: async (url: string) => {
     const parsedUrl = new URL(url);
-    return parsedUrl.hostname === 'localhost' ? { valid: true, parsedUrl } : { valid: false, reason: 'Private address' };
+    return parsedUrl.hostname === 'localhost'
+      ? { valid: true, parsedUrl }
+      : { valid: false, reason: 'Private address' };
   },
 }));
 
@@ -33,7 +35,10 @@ describe('Pages opened in a real browser', () => {
           setTimeout(() => { root.innerHTML = '<h1>Pro plan</h1><p>$29 a month</p><p>' + 'Everything your team needs. '.repeat(10) + '</p>' }, 1500)
         </script>`);
       }
-      if (req.url === '/curious') return res.end(`<p>Hello</p><img src="${privateAddress}/secret-image"><script>fetch('${privateAddress}/secret-data')</script>`);
+      if (req.url === '/curious')
+        return res.end(
+          `<p>Hello</p><img src="${privateAddress}/secret-image"><script>fetch('${privateAddress}/secret-data')</script>`,
+        );
       return res.end('<p>secret</p>');
     });
     await new Promise<void>((resolve) => server.listen(0, resolve));

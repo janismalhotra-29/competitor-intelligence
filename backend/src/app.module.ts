@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { CompetitorsModule } from './competitors/competitors.module.js';
 import { SnapshotsModule } from './snapshots/snapshots.module.js';
@@ -20,11 +19,11 @@ import { WatchWordsModule } from './watch-words/watch-words.module.js';
 @Module({
   imports: [
     ScheduleModule.forRoot(),
-    PrismaModule, 
-    CompetitorsModule, 
-    SnapshotsModule, 
-    CrawlerModule, 
-    ChangeDetectionModule, 
+    PrismaModule,
+    CompetitorsModule,
+    SnapshotsModule,
+    CrawlerModule,
+    ChangeDetectionModule,
     AiAnalysisModule,
     AutomationModule,
     AlertsModule,
@@ -36,6 +35,5 @@ import { WatchWordsModule } from './watch-words/watch-words.module.js';
     WatchWordsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

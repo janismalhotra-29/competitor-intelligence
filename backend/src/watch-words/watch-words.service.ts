@@ -19,7 +19,8 @@ export class WatchWordsService {
 
   async add(word: string) {
     const words = await this.findAll();
-    if (words.some((saved) => saved.word.toLowerCase() === word.toLowerCase())) throw new ConflictException(`"${word}" is already on the list.`);
+    if (words.some((saved) => saved.word.toLowerCase() === word.toLowerCase()))
+      throw new ConflictException(`"${word}" is already on the list.`);
     if (words.length >= MOST_WORDS) throw new BadRequestException(`The list is full. It holds ${MOST_WORDS} words.`);
     return this.prisma.watchWord.create({ data: { word } });
   }

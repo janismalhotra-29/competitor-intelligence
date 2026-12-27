@@ -11,8 +11,14 @@ describe('WatchWordsService', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    watchWord.findMany.mockResolvedValue([{ id: '1', word: 'Free trial' }, { id: '2', word: 'SSO' }]);
-    service = new WatchWordsService({ watchWord } as unknown as PrismaService, { createAlert } as unknown as AlertsService);
+    watchWord.findMany.mockResolvedValue([
+      { id: '1', word: 'Free trial' },
+      { id: '2', word: 'SSO' },
+    ]);
+    service = new WatchWordsService(
+      { watchWord } as unknown as PrismaService,
+      { createAlert } as unknown as AlertsService,
+    );
   });
 
   it('should refuse a word that is already there in another case', async () => {
@@ -32,7 +38,12 @@ describe('WatchWordsService', () => {
 
   it('should send one alert per word that came or went', async () => {
     await service.alertOnMentions({ id: 'change', competitorId: 'acme' }, 'SSO included', 'Start a free trial');
-    expect(createAlert.mock.calls.map(([alert]) => alert.message)).toEqual(['"Free trial" now appears on this page.', '"SSO" is no longer on this page.']);
-    expect(createAlert).toHaveBeenCalledWith(expect.objectContaining({ competitorId: 'acme', changeId: 'change', significance: 'HIGH' }));
+    expect(createAlert.mock.calls.map(([alert]) => alert.message)).toEqual([
+      '"Free trial" now appears on this page.',
+      '"SSO" is no longer on this page.',
+    ]);
+    expect(createAlert).toHaveBeenCalledWith(
+      expect.objectContaining({ competitorId: 'acme', changeId: 'change', significance: 'HIGH' }),
+    );
   });
 });

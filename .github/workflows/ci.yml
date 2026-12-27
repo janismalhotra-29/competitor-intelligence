@@ -38,6 +38,9 @@ jobs:
       - name: Run backend lint
         run: npm run lint
 
+      - name: Check backend types
+        run: npm run typecheck
+
       - name: Run backend unit tests
         run: npm test
 

@@ -91,7 +91,11 @@ describe('ChangeDetectionService', () => {
       expect(changeId).toBe('ch-1');
       expect(excerpt).toContain('[REMOVED] $29');
       expect(excerpt).toContain('[ADDED] $39');
-      expect(alertOnMentions).toHaveBeenCalledWith({ id: 'ch-1' }, expect.stringContaining('$29'), expect.stringContaining('$39'));
+      expect(alertOnMentions).toHaveBeenCalledWith(
+        { id: 'ch-1' },
+        expect.stringContaining('$29'),
+        expect.stringContaining('$39'),
+      );
     });
 
     it('should not report a change when only line breaks differ from an older snapshot', async () => {

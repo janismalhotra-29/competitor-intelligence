@@ -5,6 +5,6 @@ import { CrawlerService } from './crawler.service.js';
 @Module({
   imports: [BrowserModule],
   providers: [CrawlerService],
-  exports: [CrawlerService]
+  exports: [CrawlerService],
 })
 export class CrawlerModule {}

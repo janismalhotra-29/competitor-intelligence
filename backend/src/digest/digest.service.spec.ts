@@ -14,7 +14,7 @@ describe('DigestService', () => {
       },
     };
     mockWebhookNotifier = {
-      getConfig: vi.fn(),
+      hasEnabledChannel: vi.fn(),
       sendDigestNotification: vi.fn(),
     };
     service = new DigestService(mockPrisma, mockWebhookNotifier);
@@ -86,26 +86,14 @@ describe('DigestService', () => {
 
   it('should throw BadRequestException if no webhooks are enabled when dispatching digest', async () => {
     mockPrisma.competitor.findMany.mockResolvedValue([]);
-    mockWebhookNotifier.getConfig.mockReturnValue({
-      slackWebhookUrl: '',
-      discordWebhookUrl: '',
-      minSeverity: 'HIGH',
-      slackEnabled: false,
-      discordEnabled: false,
-    });
+    mockWebhookNotifier.hasEnabledChannel.mockReturnValue(false);
 
     await expect(service.dispatchDigestToWebhooks(7)).rejects.toThrow(BadRequestException);
   });
 
   it('should dispatch digest to enabled Slack/Discord webhooks', async () => {
     mockPrisma.competitor.findMany.mockResolvedValue([]);
-    mockWebhookNotifier.getConfig.mockReturnValue({
-      slackWebhookUrl: 'https://hooks.slack.com/services/T00/B00/XYZ',
-      discordWebhookUrl: '',
-      minSeverity: 'HIGH',
-      slackEnabled: true,
-      discordEnabled: false,
-    });
+    mockWebhookNotifier.hasEnabledChannel.mockReturnValue(true);
     mockWebhookNotifier.sendDigestNotification.mockResolvedValue(['Slack']);
 
     const res = await service.dispatchDigestToWebhooks(7);
@@ -136,11 +124,7 @@ describe('DigestService', () => {
 
   it('should report an error when no channel accepted the digest', async () => {
     mockPrisma.competitor.findMany.mockResolvedValue([]);
-    mockWebhookNotifier.getConfig.mockReturnValue({
-      slackWebhookUrl: 'https://hooks.slack.com/services/T00/B00/XYZ',
-      slackEnabled: true,
-      discordEnabled: false,
-    });
+    mockWebhookNotifier.hasEnabledChannel.mockReturnValue(true);
     mockWebhookNotifier.sendDigestNotification.mockResolvedValue([]);
 
     await expect(service.dispatchDigestToWebhooks(7)).rejects.toThrow(BadGatewayException);

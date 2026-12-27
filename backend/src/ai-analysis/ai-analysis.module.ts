@@ -6,6 +6,6 @@ import { AlertsModule } from '../alerts/alerts.module.js';
 @Module({
   imports: [PrismaModule, AlertsModule],
   providers: [AiAnalysisService],
-  exports: [AiAnalysisService]
+  exports: [AiAnalysisService],
 })
 export class AiAnalysisModule {}

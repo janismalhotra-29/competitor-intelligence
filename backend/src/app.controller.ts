@@ -1,15 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service.js';
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
-
-  @Get()
-  getHello(): string {
-    return this.appService.getHello();
-  }
-
+  /** Docker asks this to find out whether the backend is running. */
   @Get('health')
   getHealth() {
     return {

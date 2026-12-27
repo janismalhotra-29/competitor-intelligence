@@ -16,6 +16,10 @@ describe('OwnCompanyService', () => {
   it('should save each feature once, without empty ones', async () => {
     ownCompany.findUnique.mockResolvedValue({ name: 'Acme', price: '$12', features: '["SSO"]' });
     await service.save({ name: ' Acme ', price: '$12', features: ['Boards', ' ', 'sso', 'SSO '] });
-    expect(ownCompany.upsert.mock.calls[0][0].update).toEqual({ name: 'Acme', price: '$12', features: '["Boards","SSO"]' });
+    expect(ownCompany.upsert.mock.calls[0][0].update).toEqual({
+      name: 'Acme',
+      price: '$12',
+      features: '["Boards","SSO"]',
+    });
   });
 });
