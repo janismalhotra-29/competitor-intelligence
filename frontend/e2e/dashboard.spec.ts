@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('the opening screen: turn the wheel, open a card, show everyone, open the dashboard', async ({ page }) => {
+test('the opening screen: turn the wheel, open a card, show the list, go to the dashboard', async ({ page }) => {
   await page.goto('/');
   const intro = page.getByRole('dialog');
-  await expect(intro.getByRole('heading', { name: '4 of your 5 competitors moved this week' })).toBeVisible();
+  await expect(intro.getByRole('heading', { name: '4 of your 5 competitors changed their website this week' })).toBeVisible();
   await expect(intro.locator('canvas')).toBeVisible();
   await intro.getByRole('button', { name: 'Stop it turning' }).click();
   await page.waitForTimeout(6000);
@@ -20,19 +20,19 @@ test('the opening screen: turn the wheel, open a card, show everyone, open the d
   await page.keyboard.press('Escape');
   await expect(name).toBeVisible();
 
-  await intro.getByRole('button', { name: 'Show everyone' }).click();
+  await intro.getByRole('button', { name: 'Show as a list' }).click();
   await expect(intro.getByRole('listitem')).toHaveCount(5);
   await expect(intro.getByRole('link', { name: /^kaam\.example.*\$6/ })).toBeVisible();
 
-  await intro.getByRole('button', { name: 'Open the dashboard' }).click();
+  await intro.getByRole('button', { name: 'Go to dashboard' }).click();
   await expect(intro).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Who changed, and when' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who changes a lot, and when' })).toBeVisible();
 
   // It plays again on the next visit, but a link to another page goes straight there
   await page.reload();
   await expect(intro).toBeVisible();
   await page.goto('/?direct#compare');
-  await expect(page.getByRole('heading', { name: 'Head to head' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Compare two companies' })).toBeVisible();
   await expect(intro).toBeHidden();
 });
 
@@ -50,21 +50,21 @@ test.describe('dashboard', () => {
     page.on('pageerror', (error) => errors.push(error));
     await page.goto('/');
     // The opening screen has its own test
-    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Go to dashboard' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('changed this week');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('this week');
     expect(errors).toEqual([]);
   });
 
   test('a check finds a change and updates the whole page', async ({ page }) => {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 of 5 competitors changed this week');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 of 5 competitors changed their website this week');
     await page.getByRole('button', { name: 'Check ridgeline.example now' }).click();
     await expect(page.getByText('ridgeline.example changed', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('5 of 5 competitors changed this week');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('5 of 5 competitors changed their website this week');
   });
 
   test('a change can be read as text and as 3D layers', async ({ page }) => {
-    await page.getByRole('button', { name: 'See what changed' }).click();
+    await page.getByRole('button', { name: 'See what changed' }).first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator('ins').first()).toBeVisible();
     await dialog.getByRole('button', { name: 'Screenshots' }).click();
@@ -84,7 +84,7 @@ test.describe('dashboard', () => {
     await page.getByRole('link', { name: 'Compare' }).click();
     await expect(page.getByText('kaam.example is $9 a month cheaper to start.')).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Who changed, and when' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who changes a lot, and when' })).toBeVisible();
     await page.goto('/#competitor-northbeam');
     await expect(page.getByRole('heading', { name: 'Plans and prices' })).toBeVisible();
   });

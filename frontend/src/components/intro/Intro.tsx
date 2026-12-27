@@ -6,7 +6,7 @@ import { Sparkbars } from '@/components/insights/Sparkbars';
 import { competitorHref } from '@/hooks/useView';
 import { describeChange, plural, timeAgo } from '@/lib/format';
 import { WEEK_MS, changesBetween, formatMoney } from '@/lib/insights';
-import type { Change, Competitor, PricingPlan, Snapshot } from '@/types';
+import type { Change, Competitor, PriceRecord, PricingPlan, Snapshot } from '@/types';
 import { CountUp } from './CountUp';
 import { toCards, toRows } from './cards';
 import type { WheelScene } from './wheelScene';
@@ -18,6 +18,7 @@ interface IntroProps {
   snapshotsMap: Record<string, Snapshot[]>;
   changesMap: Record<string, Change[]>;
   pricingMap: Record<string, PricingPlan[]>;
+  priceHistoryMap: Record<string, PriceRecord[]>;
   /** The closing animation starts */
   onLeave: () => void;
   onClose: () => void;
@@ -26,10 +27,10 @@ interface IntroProps {
 const prefersCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The opening screen: everything found about the competitors, on a wheel of cards around you. */
-export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLeave, onClose }: IntroProps) {
+export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap, onLeave, onClose }: IntroProps) {
   const [now] = useState(() => Date.now());
   // Set once: the lists refresh in the background, and the cards should not change while being watched
-  const [rows] = useState(() => toRows({ competitors, snapshotsMap, changesMap, pricingMap }, now));
+  const [rows] = useState(() => toRows({ competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap }, now));
   const [cards] = useState(() => toCards(rows));
   const [view, setView] = useState<'wheel' | 'detail' | 'list'>('wheel');
   const [front, setFront] = useState(0);
@@ -54,8 +55,8 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLea
       const [{ WheelScene }, { paintCard }] = await Promise.all([
         import('./wheelScene'),
         import('./paintCard'),
-        document.fonts.load('800 condensed 80px "Archivo Variable"'),
-        document.fonts.load('600 34px "Archivo Variable"'),
+        document.fonts.load('800 80px "Archivo Variable"'),
+        document.fonts.load('700 34px "Archivo Variable"'),
       ]);
       if (!active || !host.current) return;
       const style = getComputedStyle(host.current);
@@ -64,7 +65,7 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLea
         cards.map(async (card) => ({ canvas: await paintCard(card, read(card.row.color)), color: read(card.row.color) })),
       );
       if (!active || !host.current) return;
-      scene.current = new WheelScene(host.current, pictures, read('--marker'), read('--night'), prefersCalm(), {
+      scene.current = new WheelScene(host.current, pictures, { lamp: read('--lamp'), night: read('--night'), frame: read('--ink') }, prefersCalm(), {
         onFront: setFront,
         onPick: (index) => {
           scene.current?.show(index);
@@ -140,40 +141,37 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLea
       <div className="intro-canvas" ref={host} aria-hidden="true" />
 
       <header className="intro-head">
-        <h1 id="intro-title">
-          {movedThisWeek > 0
-            ? `${movedThisWeek} of your ${plural(competitors.length, 'competitor')} moved this week`
-            : 'Your competitors were quiet this week'}
-        </h1>
-        <button type="button" className="btn" onClick={leave}>
-          {showsList ? 'Open the dashboard' : 'Skip'}
+        <div>
+          <h1 id="intro-title">
+            {movedThisWeek > 0
+              ? `${movedThisWeek} of your ${plural(competitors.length, 'competitor')} changed their website this week`
+              : 'Your competitors changed nothing this week'}
+          </h1>
+          <p>We check their websites every night and tell you what is new.</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={leave}>
+          Go to dashboard
         </button>
       </header>
 
       {!showsList && card && view === 'wheel' && (
         <div className="front">
-          <p className="front-caption" key={`${card.key}-caption`}>
-            {front + 1} / {cards.length}
-            <span>{card.caption}</span>
-          </p>
           <button type="button" className="front-name" style={{ '--letters': card.row.domain.length } as React.CSSProperties} onClick={openCard} aria-label={`Open ${card.row.domain}`}>
-            {/* One letter at a time; the label above keeps it readable for screen readers */}
-            <span key={card.key} aria-hidden="true">
-              {[...card.row.domain].map((letter, i) => (
-                <span key={i} style={{ '--order': i } as React.CSSProperties}>
-                  {letter}
-                </span>
-              ))}
-            </span>
+            <span key={card.key}>{card.row.domain}</span>
           </button>
-          <p className="front-hint">Scroll or drag to turn the wheel. Click a card to open it.</p>
+          <p className="front-says" key={`${card.key}-says`}>
+            {card.caption}
+            {card.when && <span>, {card.when}</span>}
+          </p>
+          <p className="front-hint">Click the card to see more. Scroll to see the next one.</p>
         </div>
       )}
 
       {view === 'detail' && card && (
         <section className="detail" key={card.key} aria-label={card.row.domain}>
           <h2 style={{ '--own': card.row.color, '--letters': card.row.domain.length } as React.CSSProperties}>{card.row.domain}</h2>
-          <p>{card.row.latest ? describeChange(card.row.latest) : 'Nothing has changed so far.'}</p>
+          <p className="detail-says">{card.caption}</p>
+          {card.kind === 'change' && card.row.latest && <p>{describeChange(card.row.latest)}</p>}
           <dl>
             <div>
               <dd>
@@ -195,7 +193,7 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLea
           <Sparkbars changes={card.row.changes} color={card.row.color} now={now} />
           <div className="detail-actions">
             <a className="btn btn-primary" href={competitorHref(card.row.id)} onClick={onClose}>
-              Open its page
+              See everything about it
             </a>
             <button type="button" className="btn" onClick={back}>
               <X size={18} />
@@ -212,7 +210,7 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLea
               <a className="pop-card" href={competitorHref(row.id)} onClick={onClose}>
                 <span className="pop-name">
                   <b>{row.domain}</b>
-                  <span>{row.count > 0 ? `${plural(row.count, 'change')} in 30 days` : 'No changes in 30 days'}</span>
+                  <span>{row.news ? row.news.did : 'no changes yet'}</span>
                 </span>
                 <span className="pop-latest">
                   {row.latest ? `${describeChange(row.latest)} (${timeAgo(row.latest.detectedAt)})` : 'Nothing has changed so far.'}
@@ -249,8 +247,8 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLea
                 <ArrowRight size={20} />
               </button>
               {view === 'wheel' && (
-                <button type="button" className="btn btn-primary" onClick={showList}>
-                  Show everyone
+                <button type="button" className="btn" onClick={showList}>
+                  Show as a list
                 </button>
               )}
             </>

@@ -26,5 +26,5 @@ const cell = (value: string) => `"${(/^[\s]*[=+\-@]/.test(value) ? `'${value}` :
 
 export function changesToCsv(entries: ChangeEntry[]): string {
   const rows = entries.map(({ competitor, change }) => [change.detectedAt, domainOf(competitor.url), change.aiSummary?.significance ?? '', describeChange(change)]);
-  return [['Found at', 'Competitor', 'Impact', 'What changed'], ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
+  return [['Found at', 'Competitor', 'Size (HIGH is big)', 'What changed'], ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
 }

@@ -43,7 +43,7 @@ export function AlertSettings({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       title="Alert settings"
-      description="Send important changes and the weekly digest to your team's channel."
+      description="Send important changes and the weekly report to your team's channel."
       onClose={onClose}
       footer={
         <>
@@ -109,8 +109,8 @@ export function AlertSettings({ onClose }: { onClose: () => void }) {
               value={config.minSeverity === 'HIGH' ? 'HIGH' : 'MEDIUM'}
               onChange={(minSeverity) => setConfig({ ...config, minSeverity })}
               options={[
-                { value: 'HIGH', label: 'High impact only' },
-                { value: 'MEDIUM', label: 'Medium and high' },
+                { value: 'HIGH', label: 'Big changes only' },
+                { value: 'MEDIUM', label: 'Medium and big changes' },
               ]}
             />
           </div>

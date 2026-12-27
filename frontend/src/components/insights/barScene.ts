@@ -228,7 +228,7 @@ export class BarScene {
     };
     for (let i = 0; i <= rows.length; i++) rule(length, 0.035, 0, i * this.rowGap() - depth / 2, 'var(--line-strong)');
     for (let i = 1; i <= columns.length; i++) rule(0.025, depth, i * this.columnGap() - (columns.length * this.columnGap()) / 2, 0, 'var(--line)');
-    for (const x of [0, 0.12]) rule(0.035, depth, x - length / 2, 0, 'var(--marker)');
+    rule(0.035, depth, -length / 2, 0, 'var(--line-strong)');
     this.updateLabels();
   }
 

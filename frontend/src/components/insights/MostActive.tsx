@@ -33,8 +33,8 @@ export function MostActive({ competitors, changesMap, now }: MostActiveProps) {
 
   return (
     <section className="panel" aria-labelledby="active-title">
-      <h2 id="active-title">Most active</h2>
-      <p className="muted">Changes in the last {DAYS} days</p>
+      <h2 id="active-title">Who changes most often</h2>
+      <p className="muted">Number of changes in the last {DAYS} days</p>
       <ol className="race">
         {rows.map((row, i) => (
           <li key={row.id}>

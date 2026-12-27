@@ -34,7 +34,7 @@ export function WatchWords({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Dialog title="Watch words" description="Get a high impact alert when a word appears on a competitor's page, or disappears from it." onClose={onClose}>
+    <Dialog title="Watch words" description="Get an alert when a word appears on a competitor's page, or disappears from it." onClose={onClose}>
       {error ? (
         <p className="empty" role="alert">The words didn&apos;t load. Check that the backend is running, then open this again.</p>
       ) : !words ? (

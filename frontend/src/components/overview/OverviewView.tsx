@@ -4,10 +4,13 @@ import React, { useState } from 'react';
 import { ArrowClockwise, CardsThree, Plus } from '@phosphor-icons/react';
 import { AddCompetitor } from './AddCompetitor';
 import { Ledger } from './Ledger';
+import { HowItWorks } from './HowItWorks';
 import { LatestChange } from './LatestChange';
+import { WeekNews } from './WeekNews';
 import { ActivityStage } from '@/components/insights/ActivityStage';
 import { MostActive } from '@/components/insights/MostActive';
 import { PriceTrend } from '@/components/insights/PriceTrend';
+import { listChanges } from '@/lib/changes';
 import { plural, timeAgo } from '@/lib/format';
 import type { OwnCompany } from '@/types';
 import type { useCompetitors } from '@/hooks/useCompetitors';
@@ -49,9 +52,7 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
     );
   }
 
-  const changes = competitors
-    .flatMap((competitor) => (changesMap[competitor.id] ?? []).filter((c) => c.hasChanges).map((change) => ({ competitor, change })))
-    .sort((a, b) => b.change.detectedAt.localeCompare(a.change.detectedAt));
+  const changes = listChanges(competitors, changesMap);
   const thisWeek = changes.filter(({ change }) => now - new Date(change.detectedAt).getTime() < WEEK_MS);
   const changedCompetitors = new Set(thisWeek.map(({ competitor }) => competitor.id)).size;
   const lastCheck = competitors
@@ -68,12 +69,11 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
           <div>
             <h1>
               {thisWeek.length > 0
-                ? `${changedCompetitors} of ${plural(competitors.length, 'competitor')} changed this week`
-                : 'No competitor changed this week'}
+                ? `${changedCompetitors} of ${plural(competitors.length, 'competitor')} changed their website this week`
+                : 'No competitor changed its website this week'}
             </h1>
             <p className="lede">
-              {thisWeek.length > 0 && `${plural(thisWeek.length, 'change')} found. `}
-              {lastCheck ? `Last checked ${timeAgo(lastCheck)}. ` : ''}Pages are checked every night.
+              We check their websites every night{lastCheck ? `. The last check was ${timeAgo(lastCheck)}` : ''}.
             </p>
           </div>
           <div className="page-actions">
@@ -92,12 +92,16 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
           </div>
         </div>
 
-        <ActivityStage competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} now={now} onOpen={onOpenChange} />
-      </div>
+        <HowItWorks />
 
-      <div className="duo">
-        <PriceTrend competitors={competitors} priceHistoryMap={priceHistoryMap} now={now} company={company} />
-        <MostActive competitors={competitors} changesMap={changesMap} now={now} />
+        {latest && (
+          <WeekNews
+            title={thisWeek.length > 0 ? 'What happened this week' : 'What happened last'}
+            entries={thisWeek.length > 0 ? thisWeek : changes.slice(0, 3)}
+            priceHistoryMap={priceHistoryMap}
+            onOpen={onOpenChange}
+          />
+        )}
       </div>
 
       {latest && (
@@ -109,8 +113,15 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
         />
       )}
 
+      <div className="duo">
+        <PriceTrend competitors={competitors} priceHistoryMap={priceHistoryMap} now={now} company={company} />
+        <MostActive competitors={competitors} changesMap={changesMap} now={now} />
+      </div>
+
+      <ActivityStage competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} now={now} onOpen={onOpenChange} />
+
       <section className="block" aria-labelledby="competitors-title">
-        <h2 id="competitors-title">Competitors</h2>
+        <h2 id="competitors-title">All your competitors</h2>
         <Ledger
           competitors={competitors}
           snapshotsMap={snapshotsMap}

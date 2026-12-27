@@ -26,10 +26,10 @@ export function CommandMenu({ open, onOpenChange, competitors, onNavigate, onAdd
   };
 
   const items = [
-    { id: 'overview', label: 'Overview', group: 'Go to', icon: <House size={18} />, onSelect: run(() => onNavigate('overview')) },
+    { id: 'overview', label: 'Home', group: 'Go to', icon: <House size={18} />, onSelect: run(() => onNavigate('overview')) },
     { id: 'changes', label: 'Changes', group: 'Go to', icon: <GitDiff size={18} />, onSelect: run(() => onNavigate('changes')) },
     { id: 'compare', label: 'Compare plans and features', group: 'Go to', icon: <Table size={18} />, onSelect: run(() => onNavigate('compare')) },
-    { id: 'digest', label: 'Digest', group: 'Go to', icon: <CalendarBlank size={18} />, onSelect: run(() => onNavigate('digest')) },
+    { id: 'digest', label: 'Weekly report', group: 'Go to', icon: <CalendarBlank size={18} />, onSelect: run(() => onNavigate('digest')) },
     ...competitors.map((c) => ({
       id: `open-${c.id}`,
       label: domainOf(c.url),

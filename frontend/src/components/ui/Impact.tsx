@@ -1,4 +1,4 @@
-const LABELS: Record<string, string> = { HIGH: 'High impact', MEDIUM: 'Medium impact', LOW: 'Low impact', NONE: 'No impact' };
+const LABELS: Record<string, string> = { HIGH: 'Big change', MEDIUM: 'Medium change', LOW: 'Small change', NONE: 'No real change' };
 
 export function Impact({ level }: { level?: string | null }) {
   const key = (level ?? '').toUpperCase();

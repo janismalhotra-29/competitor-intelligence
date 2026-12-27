@@ -19,8 +19,9 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 - Every scan writes a `Change` row, including "no change" ones. Filter by `hasChanges: true` whenever changes are counted or shown.
 - Never show data that was not observed on a competitor's page. The one exception is `own-company`, which the user types in and which is always marked as "you".
 - `frontend/src/lib/demo/` answers the same requests as the backend, for the public demo. Update it when an API response changes.
-- Each competitor keeps one color everywhere, from `competitorColors()`. Red marks changes and the main button, so no competitor gets it.
-- The look is a dark room with one red light, and bold condensed titles. Lines divide sections instead of boxes. The `.tone` class keeps a part dark in the light theme (opening screen, top bar, 3D chart). Colors are the variables at the top of `globals.css`.
+- Each competitor keeps one color everywhere, from `competitorColors()`. Red is for changes and the main button, so no competitor gets it.
+- Someone who has never seen the app must understand it: say what happened in a plain sentence first (`lib/plainChange.ts`), then show a chart. Every chart says how to read it.
+- Text is bold enough, large and high in contrast. Never print sentences on 3D cards, where they turn blurry, and never put words on top of moving things. The `.tone` class keeps a part dark in the light theme (opening screen, top bar, 3D chart). Colors are the variables at the top of `globals.css`.
 - 3D scenes live in `frontend/src/components/insights/barScene.ts`. Always give them a flat or text alternative.
 - Webhook URLs are secrets. Return `getPublicConfig()` from the API, never `getConfig()`.
 

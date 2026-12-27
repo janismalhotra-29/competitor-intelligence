@@ -228,6 +228,7 @@ export default function Home() {
           snapshotsMap={queries.snapshotsMap}
           changesMap={queries.changesMap}
           pricingMap={queries.pricingMap}
+          priceHistoryMap={queries.priceHistoryMap}
           onLeave={() => setIntroLeaving(true)}
           onClose={() => {
             setIntroLeaving(false);

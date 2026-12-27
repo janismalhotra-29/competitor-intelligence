@@ -5,7 +5,7 @@ import { MagnifyingGlass, Moon, SlidersHorizontal, Sun } from '@phosphor-icons/r
 import { VIEWS, type Route, type View } from '@/hooks/useView';
 import { useTheme } from '@/hooks/useTheme';
 
-const LABELS: Record<View, string> = { overview: 'Overview', changes: 'Changes', compare: 'Compare', digest: 'Digest' };
+const LABELS: Record<View, string> = { overview: 'Home', changes: 'Changes', compare: 'Compare', digest: 'Report' };
 
 interface TopBarProps {
   view: Route['view'];

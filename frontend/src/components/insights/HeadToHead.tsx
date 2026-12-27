@@ -41,7 +41,7 @@ export function HeadToHead({ competitors, changesMap, pricingMap, now }: HeadToH
     { label: 'Cheapest paid plan', values: comparable ? [a.price!.amount, b.price!.amount] : [0, 0], text: sides.map((s) => (s.price ? formatMoney(s.price) : 'Not found')) },
     { label: 'Features listed', values: [a.features, b.features], text: [`${a.features}`, `${b.features}`] },
     { label: `Changes in ${DAYS} days`, values: [a.changes, b.changes], text: [`${a.changes}`, `${b.changes}`] },
-    { label: 'High impact changes', values: [a.major, b.major], text: [`${a.major}`, `${b.major}`] },
+    { label: 'Big changes', values: [a.major, b.major], text: [`${a.major}`, `${b.major}`] },
   ];
 
   const findings: string[] = [];
@@ -65,7 +65,7 @@ export function HeadToHead({ competitors, changesMap, pricingMap, now }: HeadToH
 
   return (
     <section className="panel versus" aria-labelledby="versus-title">
-      <h2 id="versus-title">Head to head</h2>
+      <h2 id="versus-title">Compare two companies</h2>
       <div className="versus-picks">
         {([0, 1] as const).map((side) => (
           <label key={side} style={{ '--side': sides[side].color } as React.CSSProperties}>

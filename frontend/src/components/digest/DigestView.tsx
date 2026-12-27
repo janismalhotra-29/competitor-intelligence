@@ -14,9 +14,9 @@ export function DigestView() {
   const send = async () => {
     try {
       const result = await mutations.sendMutation();
-      toast.success('Digest sent', { description: result.message });
+      toast.success('Report sent', { description: result.message });
     } catch (err: unknown) {
-      toast.error("Digest wasn't sent", { description: errorMessage(err) });
+      toast.error("Report wasn't sent", { description: errorMessage(err) });
     }
   };
 
@@ -24,8 +24,8 @@ export function DigestView() {
     <>
       <div className="page-head">
         <div>
-          <h1>Digest</h1>
-          <p className="lede">Sent every Monday at 08:00 to the channels in your alert settings.</p>
+          <h1>Weekly report</h1>
+          <p className="lede">A short summary for your team. It is sent to Slack or Discord every Monday at 08:00, if you set that up in the alert settings.</p>
         </div>
         <div className="page-actions">
           <Segmented label="Period" value={days} onChange={mutations.setDays} options={[7, 14, 30].map((d) => ({ value: d, label: `${d} days` }))} />
@@ -39,9 +39,9 @@ export function DigestView() {
       </div>
 
       {error ? (
-        <p className="empty" role="alert">The digest didn&apos;t load. Check that the backend is running, then reload the page.</p>
+        <p className="empty" role="alert">The report didn&apos;t load. Check that the backend is running, then reload the page.</p>
       ) : loading || !digest ? (
-        <p className="empty" role="status">Preparing the digest…</p>
+        <p className="empty" role="status">Preparing the report…</p>
       ) : (
         <article className="digest">
           <p className="digest-brief">{digest.executiveBrief}</p>
@@ -73,7 +73,7 @@ export function DigestView() {
                     <tr>
                       <th scope="col">Competitor</th>
                       <th scope="col" className="num">Changes</th>
-                      <th scope="col" className="num">High impact</th>
+                      <th scope="col" className="num">Big changes</th>
                       <th scope="col" className="num">Lowest price</th>
                     </tr>
                   </thead>

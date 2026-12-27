@@ -57,7 +57,7 @@ export function AlertsMenu({ alerts, unreadCount, onRead, onReadAll, onOpenWatch
             )}
           </div>
           {alerts.length === 0 ? (
-            <p className="empty">Medium and high impact changes appear here, and so do your watch words.</p>
+            <p className="empty">Medium and big changes appear here, and so do your watch words.</p>
           ) : (
             <ul>
               {alerts.map((alert) => (

@@ -10,9 +10,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const RANK: Record<string, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 };
 const LEVELS = ['low', 'low', 'medium', 'high'];
 const LEGEND = [
-  ['high', 'High impact'],
+  ['high', 'Big change'],
   ['medium', 'Medium'],
-  ['low', 'Low'],
+  ['low', 'Small'],
   ['same', 'No change'],
   ['failed', 'Check failed'],
 ];
@@ -61,7 +61,7 @@ export function ActivityMap({ competitors, snapshotsMap, changesMap, onOpen, sho
                 const check = checks.get(key);
                 if (change) {
                   const level = LEVELS[rankOf(change)];
-                  const text = `${label(day)}: ${level} impact change`;
+                  const text = `${label(day)}: ${{ high: 'big', medium: 'medium', low: 'small' }[level] ?? level} change`;
                   return (
                     <button key={key} type="button" className="day-cell" data-tip={text} aria-label={`${text}. Open it.`} onClick={() => onOpen(competitor.id, change.id)}>
                       <span className={`bar bar-${level}`} />

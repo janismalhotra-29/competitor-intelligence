@@ -55,8 +55,8 @@ export function ActivityStage({ competitors, snapshotsMap, changesMap, now, onOp
     <section className="stage" aria-labelledby="stage-title">
       <div className="stage-head">
         <div>
-          <h2 id="stage-title">Who changed, and when</h2>
-          <p>{isQuiet ? 'Nothing has changed yet. Blocks rise here as changes are found.' : mode === '3d' ? 'Each block is one week. Taller means bigger changes. Drag to turn it.' : 'Each bar is one day. Taller means a bigger change.'}</p>
+          <h2 id="stage-title">Who changes a lot, and when</h2>
+          <p>{isQuiet ? 'Nothing has changed yet. Towers rise here as changes are found.' : mode === '3d' ? 'Each tower is one week of one company. A tall tower means big changes. Drag to turn it, or click a tower.' : 'Each bar is one day. Taller means a bigger change.'}</p>
         </div>
         <Segmented
           label="Chart style"

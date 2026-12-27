@@ -90,8 +90,8 @@ export function PriceTrend({ competitors, priceHistoryMap, now, company }: Price
 
   return (
     <section className="panel" aria-labelledby="trend-title">
-      <h2 id="trend-title">Price trend</h2>
-      <p className="muted">What each competitor&apos;s cheapest paid plan costs per month{own && series.length > 0 && '. The dashed line is your price today'}</p>
+      <h2 id="trend-title">How their prices moved</h2>
+      <p className="muted">The cheapest plan of each company, per month. When a line goes up, the price went up.{own && series.length > 0 && ' The dashed line is your price today.'}</p>
       <div className="trend" ref={box}>
         {series.length === 0 ? (
           <p className="empty">No prices recorded yet. The line starts with the first check that finds a price.</p>

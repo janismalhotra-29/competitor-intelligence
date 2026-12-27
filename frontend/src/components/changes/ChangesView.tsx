@@ -36,7 +36,10 @@ export function ChangesView({ competitors, changesMap, onOpen, onOpenWatchWords 
   return (
     <>
       <div className="page-head">
-        <h1>Changes</h1>
+        <div>
+          <h1>Changes</h1>
+          <p className="lede">Everything that is new on your competitors&apos; websites, newest first.</p>
+        </div>
         <div className="page-actions">
           <button type="button" className="btn" onClick={onOpenWatchWords}>
             <Eye size={18} />
@@ -69,14 +72,14 @@ export function ChangesView({ competitors, changesMap, onOpen, onOpenWatchWords 
             </select>
           )}
           <Segmented
-            label="Impact"
+            label="Size of the change"
             value={impact}
             onChange={setImpact}
             options={[
-              { value: 'ALL', label: 'Any impact' },
-              { value: 'HIGH', label: 'High' },
+              { value: 'ALL', label: 'Any size' },
+              { value: 'HIGH', label: 'Big' },
               { value: 'MEDIUM', label: 'Medium' },
-              { value: 'LOW', label: 'Low' },
+              { value: 'LOW', label: 'Small' },
             ]}
           />
           <p className="muted" role="status">

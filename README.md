@@ -4,11 +4,11 @@
 
 Companies change their prices and pages without telling anyone. This app watches competitors' public web pages every night, shows exactly what changed, and explains why it matters.
 
-![Opening screen: a wheel of curved cards around a bright light, with one card in front](docs/opening.png)
+![Opening screen: a wheel of curved cards around a soft light, with one card in front, and what it means in plain words beside it](docs/opening.png)
 
-![One card grown out of the wheel, with the numbers of that competitor beside it](docs/card.png)
+![One opened card, with the numbers of that competitor beside it](docs/card.png)
 
-![Overview with a 3D chart of weekly changes, a price trend and the most active competitors](docs/overview.png)
+![The home page: what happened this week in plain sentences, then before and after, prices and a 3D chart](docs/overview.png)
 
 | Compare two competitors | See a change in layers |
 | :--- | :--- |
@@ -20,13 +20,13 @@ Companies change their prices and pages without telling anyone. This app watches
 
 - **Checks each page every night**, and saves its text, its prices and a screenshot.
 - **Shows what changed**: the exact words, the exact pixels, and a before and after slider.
-- **Explains the change** in a sentence and rates its impact, using OpenAI.
+- **Explains the change** in simple words and says how big it is, using OpenAI.
 - **Tracks prices over time** and compares plans and features between competitors.
 - **Shows where you stand**: enter your own company and price once, and see who is cheaper and what others offer that you don't.
 - **Watches words you choose**, such as "free trial". You get an alert when one appears on a page or disappears from it.
-- **Finds old changes again** by word, competitor or impact, and saves them as a file for Excel.
-- **Opens with everything it found**: websites, prices and changes shoot out of a light and form a turning 3D wheel. Click a card and it grows out of the wheel with its numbers.
-- **Tells your team** through Slack or Discord, with a digest every Monday.
+- **Finds old changes again** by word, competitor or size, and saves them as a file for Excel.
+- **Opens with everything it found**: websites, prices and changes come out of a light and form a slow 3D wheel. Click a card to see its numbers.
+- **Tells your team** through Slack or Discord, with a report every Monday.
 
 It works without an OpenAI key too. You then see how much changed and the exact words, but no written summary.
 

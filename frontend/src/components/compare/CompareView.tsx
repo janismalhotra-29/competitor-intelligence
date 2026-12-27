@@ -45,7 +45,7 @@ export function CompareView({ tracked, changesMap, pricingMap, company, onSaveCo
       <div className="page-head">
         <div>
           <h1>Compare</h1>
-          <p className="lede">Plans, prices and features, as published on each competitor&apos;s own page.</p>
+          <p className="lede">Prices and features next to each other, taken from each company&apos;s own website.</p>
         </div>
         {competitors.length > 0 && (
           <button type="button" className="btn" onClick={() => downloadMarkdown(`comparison-${new Date().toISOString().slice(0, 10)}.md`, battlecard.markdownReport)}>
