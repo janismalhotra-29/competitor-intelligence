@@ -89,7 +89,7 @@ export class RiseScene {
     this.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture;
     generator.dispose();
     this.scene.environment = this.environment;
-    this.scene.environmentIntensity = 0.32;
+    this.scene.environmentIntensity = 0.45;
 
     const sun = new THREE.DirectionalLight('#ffffff', 1.9);
     sun.position.set(-6, 12, 8);
@@ -97,7 +97,7 @@ export class RiseScene {
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.radius = 4;
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 35 });
-    const back = new THREE.DirectionalLight('#ff5577', 1.1);
+    const back = new THREE.DirectionalLight('#ffffff', 0.7);
     back.position.set(8, 4, -6);
     this.scene.add(sun, back, this.ring);
 
@@ -136,7 +136,7 @@ export class RiseScene {
       this.towers.push(this.towerOf(row.id, row.name, row.color, row.values, firstOf(row) ?? 0, angle));
     });
     if (rise.own) {
-      this.towers.push(this.towerOf('own', `${rise.own.name} (you)`, '#ffffff', Array(RISE_WEEKS + 1).fill(rise.own.value), rise.own.value, null));
+      this.towers.push(this.towerOf('own', `${rise.own.name} (you)`, 'var(--you)', Array(RISE_WEEKS + 1).fill(rise.own.value), rise.own.value, null));
       this.addLevel(rise.own.value * this.scale);
     }
     this.resize();
@@ -213,8 +213,8 @@ export class RiseScene {
       group.add(mesh);
       return mesh;
     };
-    const base = add({ color: angle === null ? color : color.clone().multiplyScalar(0.55) });
-    const gain = add({ emissive: color, emissiveIntensity: 0.4 });
+    const base = add({ color: angle === null ? color : color.clone().multiplyScalar(0.8) });
+    const gain = add({ color: color.clone().lerp(new THREE.Color('#ffffff'), 0.26), emissive: color, emissiveIntensity: 0.25 });
     const loss = add({ transparent: true, opacity: 0.14, depthWrite: false });
     loss.add(new THREE.LineSegments(this.outline, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9 })));
     // Upside down under the floor, which is not quite solid
@@ -244,7 +244,7 @@ export class RiseScene {
     const reach = this.radius + 2.6;
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(reach, 96).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: '#1a151e', roughness: 0.35, metalness: 0.4, transparent: true, opacity: 0.86, alphaMap: fadingDisc() }),
+      new THREE.MeshStandardMaterial({ color: this.color('var(--paper)'), roughness: 0.35, metalness: 0, transparent: true, opacity: 0.86, alphaMap: fadingDisc() }),
     );
     floor.receiveShadow = true;
     floor.renderOrder = 1;
@@ -254,7 +254,7 @@ export class RiseScene {
       [this.radius, 0.3],
       [this.radius + 1.3, 0.16],
     ]) {
-      const line = new THREE.Mesh(new THREE.RingGeometry(at, at + 0.025, 128).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity, depthWrite: false }));
+      const line = new THREE.Mesh(new THREE.RingGeometry(at, at + 0.025, 128).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.color('var(--ink)'), transparent: true, opacity, depthWrite: false }));
       line.position.y = 0.01;
       line.renderOrder = 2;
       this.ring.add(line);
@@ -266,9 +266,9 @@ export class RiseScene {
     const reach = this.radius + 1.15;
     const glass = new THREE.Mesh(
       new THREE.CircleGeometry(reach, 96).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: '#dfe8ff', transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: this.color('var(--you)'), transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false }),
     );
-    const edge = new THREE.Mesh(new THREE.TorusGeometry(reach, 0.022, 8, 160).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 }));
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(reach, 0.022, 8, 160).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.color('var(--you)') }));
     glass.position.y = edge.position.y = height;
     glass.renderOrder = 5;
     this.ring.add(glass, edge);

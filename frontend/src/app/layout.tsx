@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 // Runs before the first paint so nobody sees the other theme flash by
 const themeScript = `(function(){var t;try{t=localStorage.getItem('${THEME_KEY}')}catch(e){}
-document.documentElement.dataset.theme=t==='light'?'light':'dark'})()`;
+document.documentElement.dataset.theme=t==='dark'?'dark':'light'})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

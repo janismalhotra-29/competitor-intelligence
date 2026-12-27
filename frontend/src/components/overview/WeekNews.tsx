@@ -34,7 +34,7 @@ export function WeekNews({ title, entries, competitors, priceHistoryMap, onOpen 
         {entries.slice(0, MOST).map(({ competitor, change }) => {
           const { did, prices } = plainChange(change, priceHistoryMap[competitor.id]);
           return (
-            <li key={change.id}>
+            <li key={change.id} className={prices && 'is-price'}>
               <button type="button" style={{ '--own': colors[competitor.id] } as React.CSSProperties} onClick={() => onOpen(competitor.id, change.id)}>
                 <span className="news-who">
                   <b>{domainOf(competitor.url)}</b> {did}

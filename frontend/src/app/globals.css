@@ -1,67 +1,75 @@
 @import 'tailwindcss';
 
 /*
- * Clear before anything else: bold titles, large text and strong contrast.
- * Red is for what changed and for the main button. The other colors belong to the competitors.
+ * Silver and hot pink. The page and all competitors wear metals, from graphite to champagne.
+ * Pink is you: your tower, your price, your column. That way you find yourself at once.
  */
 :root {
-  --page: #ffffff;
-  --paper: #ffffff;
-  --ink: #131015;
-  --muted: #4f4750;
-  --line: #e8e3e6;
-  --line-strong: #978c94;
-  --marker: #c8102e;
-  --marker-soft: #f5e1e4;
+  --page: #e4e5ea;
+  --paper: #f9f9fb;
+  --ink: #23252d;
+  --muted: #50535f;
+  --line: #cfd1d9;
+  --line-strong: #8f93a1;
+  --marker: #23252d;
+  --marker-soft: #d5d7de;
   --on-marker: #ffffff;
-  --removed: #f7e4e6;
-  --removed-ink: #8f0d22;
-  --added: #e0efe9;
-  --added-ink: #0b4d3c;
+  --removed: #d9dbe2;
+  --removed-ink: #3f424d;
+  --added: #ffdbe9;
+  --added-ink: #8f0043;
   --danger: #8a4b00;
-  --btn: #c8102e;
+  --btn: #23252d;
   --on-btn: #ffffff;
-  --c1: #1f66c7;
-  --c2: #b06c00;
-  --c3: #6d48d1;
-  --c4: #0c7fa6;
-  --c5: #bb3577;
-  --c6: #4654b0;
-  --c7: #a34d1f;
-  --c8: #566a8a;
-  --shadow: 0 10px 30px rgb(23 18 26 / 0.18);
+  --you: #e6006a;
+  --on-you: #ffffff;
+  --c1: #282a32;
+  --c2: #979aa6;
+  --c3: #7b5844;
+  --c4: #c0a184;
+  --c5: #8d6a84;
+  --c6: #62646f;
+  --c7: #b4b0a4;
+  --c8: #4d4046;
+  --glow-a: rgb(255 40 130 / 0.16);
+  --glow-b: rgb(255 255 255 / 0.85);
+  --shadow: 0 14px 34px rgb(35 37 45 / 0.2);
   --display: 'Archivo Variable', system-ui, sans-serif;
   color-scheme: light;
 }
 
-/* `.tone` keeps a part dark in the light theme too: the opening screen, the top bar and the 3D chart */
+/* `.tone` is graphite in the light theme too: the opening screen and the top bar */
 :root[data-theme='dark'],
 .tone {
-  --page: #0f0d11;
-  --paper: #1c181f;
+  --page: #272932;
+  --paper: #383b46;
   --ink: #ffffff;
-  --muted: #cbc3c9;
-  --line: #37313a;
-  --line-strong: #81777f;
-  --marker: #ff6b7d;
-  --marker-soft: #3d2328;
-  --on-marker: #22040a;
-  --removed: #3f2127;
-  --removed-ink: #ffc6cd;
-  --added: #1a352f;
-  --added-ink: #b8f0e1;
-  --danger: #ffb95c;
-  --btn: #d61f3b;
-  --on-btn: #ffffff;
-  --c1: #4f94f0;
-  --c2: #d18a26;
-  --c3: #9a7bf0;
-  --c4: #1fa9c4;
-  --c5: #e86f8f;
-  --c6: #7384d8;
-  --c7: #c96a3a;
-  --c8: #8a96a8;
-  --shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+  --muted: #d9dbe3;
+  --line: #474a56;
+  --line-strong: #8d92a2;
+  --marker: #ff74ab;
+  --marker-soft: #54384a;
+  --on-marker: #23252d;
+  --removed: #454853;
+  --removed-ink: #dfe1e8;
+  --added: #6a2745;
+  --added-ink: #ffdbe9;
+  --danger: #ffc06b;
+  --btn: #ff74ab;
+  --on-btn: #23252d;
+  --you: #ff4f95;
+  --on-you: #23252d;
+  --c1: #e2e4ea;
+  --c2: #9a9eac;
+  --c3: #bd8b6d;
+  --c4: #e3c9ae;
+  --c5: #b893ae;
+  --c6: #7f8391;
+  --c7: #c9c4b4;
+  --c8: #a18f97;
+  --glow-a: rgb(255 79 149 / 0.2);
+  --glow-b: rgb(190 196 215 / 0.16);
+  --shadow: 0 14px 40px rgb(10 11 15 / 0.45);
   color-scheme: dark;
 }
 
@@ -70,11 +78,18 @@
   color: var(--ink);
 }
 
+/* The wheel turns around a pink light in a silver room */
 .tone.intro {
-  --night: #0f0d11;
-  /* The lamp in the middle of the wheel */
-  --lamp: #f0d5c8;
-  background: radial-gradient(46% 62% at 68% 48%, #221a1e, var(--night) 85%);
+  --night: #5a5f70;
+  --lamp: #ffd3e4;
+  --sun: 66% 105% at 70% 50%;
+  background: radial-gradient(var(--sun), #f6e4ec, #dfb3c7 15%, #aaa2b0 36%, #6d7080 60%, #3b3e4a 86%, #272932);
+}
+
+@media (max-width: 48rem) {
+  .tone.intro {
+    --sun: 100% 42% at 50% 47%;
+  }
 }
 
 /* Xenon supplies the command menu and toasts; give them the same palette */
@@ -310,8 +325,8 @@ html body {
     flex-wrap: wrap;
     align-items: center;
     gap: 1.25rem 2rem;
-    margin-bottom: 2.5rem;
     padding: 1.25rem 1.5rem;
+    border-radius: 12px;
     background: var(--paper);
   }
 
@@ -375,11 +390,10 @@ html body {
     gap: 0.75rem;
     width: 100%;
     height: 100%;
-    min-height: 17rem;
+    min-height: 13rem;
     padding: 1.25rem;
     border-radius: 12px;
-    background: var(--own);
-    color: #0f0d11;
+    background: var(--paper);
     line-height: 1.4;
     text-align: left;
     transition:
@@ -387,8 +401,14 @@ html body {
       box-shadow 0.25s;
   }
 
+  /* A price that moved is the biggest news */
+  .news .is-price button {
+    background: linear-gradient(150deg, #23252d, #5b5f6e);
+    color: #ffffff;
+  }
+
   .news button:hover {
-    box-shadow: 0 22px 44px -12px var(--own);
+    box-shadow: var(--shadow);
     transform: translateY(-6px) rotateX(5deg) rotateY(-5deg);
   }
 
@@ -401,6 +421,16 @@ html body {
 
   .news-who b {
     display: block;
+  }
+
+  .news li:not(.is-price) .news-who b::before {
+    content: '';
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.5rem;
+    border-radius: 3px;
+    background: var(--own);
   }
 
   .news-price {
@@ -416,8 +446,17 @@ html body {
     font-weight: 500;
   }
 
+  /* The whole text is one click away */
+  .news-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
   .news-only {
-    font-size: 1.5rem;
+    -webkit-line-clamp: 4;
+    font-size: 1.25rem;
     font-weight: 720;
     line-height: 1.25;
   }
@@ -428,12 +467,15 @@ html body {
     gap: 1rem;
     margin-top: auto;
     padding-top: 0.75rem;
-    border-top: 1px solid rgb(15 13 17 / 0.35);
+    border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
     font-size: 0.9375rem;
     font-weight: 650;
   }
 
   .home-head {
+    /* Above the glow of the model */
+    position: relative;
+    z-index: 1;
     margin-top: -1rem;
     align-items: center;
     margin-bottom: 1.75rem;
@@ -458,8 +500,8 @@ html body {
     z-index: -1;
     inset: -12rem calc(50% - 50vw) -8rem;
     background:
-      radial-gradient(38rem 26rem at 38% 58%, rgb(196 24 62 / 0.34), transparent),
-      radial-gradient(34rem 24rem at 72% 40%, rgb(84 60 190 / 0.3), transparent);
+      radial-gradient(40rem 28rem at 34% 58%, var(--glow-a), transparent),
+      radial-gradient(38rem 26rem at 76% 38%, var(--glow-b), transparent);
     pointer-events: none;
   }
 
@@ -524,9 +566,9 @@ html body {
     display: grid;
     padding: 0.3rem 0.625rem 0.375rem;
     border-radius: 6px;
-    background: #17131b;
+    background: var(--paper);
     box-shadow: inset 0 -3px 0 var(--own);
-    color: #ffffff;
+    color: var(--ink);
     font-size: 0.875rem;
     font-weight: 560;
     line-height: 1.25;
@@ -548,8 +590,8 @@ html body {
   }
 
   .rise-tag.is-own {
-    background: #ffffff;
-    color: #0f0d11;
+    background: var(--you);
+    color: var(--on-you);
   }
 
   .rise-tag.is-dim {
@@ -587,11 +629,11 @@ html body {
   .rise-side li {
     border-left: 6px solid var(--own);
     border-radius: 6px;
-    background: rgb(28 24 31 / 0.85);
+    background: var(--paper);
   }
 
   .rise-side li.is-open {
-    background: color-mix(in srgb, var(--own) 22%, #1c181f);
+    background: color-mix(in oklab, var(--own) 16%, var(--paper));
   }
 
   .rise-side li button {
@@ -647,8 +689,8 @@ html body {
   .rise-own:has(span) {
     padding: 0.5rem 1rem;
     border-radius: 6px;
-    background: #ffffff;
-    color: #0f0d11;
+    background: var(--you);
+    color: var(--on-you);
   }
 
   /* Top bar */
@@ -726,7 +768,7 @@ html body {
     max-width: 76rem;
     margin: 0 auto;
     --top: 3.5rem;
-    padding: var(--top) 1.5rem 7rem;
+    padding: var(--top) 1.5rem 4rem;
   }
 
   .page-head {
@@ -822,9 +864,10 @@ html body {
   .latest {
     display: grid;
     gap: 1.5rem 3rem;
-    margin-bottom: 4.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line-strong);
+    align-items: center;
+    margin-bottom: 3.5rem;
+    padding-top: 3rem;
+    border-top: 1px solid var(--line);
   }
 
   /* Without screenshots there is no slider, and the text takes the full width */
@@ -837,21 +880,6 @@ html body {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
-  }
-
-  .latest-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-    color: var(--muted);
-  }
-
-  .latest-summary {
-    max-width: 62ch;
-    padding-bottom: 0.5rem;
-    font-size: 1.125rem;
-    line-height: 1.55;
   }
 
   /* Before and after slider */
@@ -894,7 +922,7 @@ html body {
     left: var(--at);
     width: 1px;
     margin-left: -0.5px;
-    background: #1d191d;
+    background: #23252d;
     pointer-events: none;
   }
 
@@ -906,15 +934,15 @@ html body {
     place-items: center;
     width: 2.5rem;
     height: 2.5rem;
-    border: 1px solid #1d191d;
+    border: 1px solid #23252d;
     border-radius: 50%;
     background: #ffffff;
-    color: #1d191d;
+    color: #23252d;
     transform: translate(-50%, -50%);
   }
 
   .slider input:focus-visible ~ .slider-line .slider-handle {
-    outline: 2px solid #1d191d;
+    outline: 2px solid #23252d;
     outline-offset: 2px;
   }
 
@@ -923,7 +951,7 @@ html body {
     bottom: 0.75rem;
     padding: 0.125rem 0.625rem;
     border-radius: 4px;
-    background: #17121a;
+    background: #23252d;
     color: #ffffff;
     font-size: 0.875rem;
     pointer-events: none;
@@ -1064,6 +1092,13 @@ html body {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  /* Readable on every part of the light */
+  .intro-actions .icon-btn {
+    border-color: transparent;
+    background: var(--paper);
+    color: var(--ink);
   }
 
   .intro-actions .btn-primary {
@@ -1352,8 +1387,8 @@ html body {
 
   /* The top of the overview, dark across the whole width */
   .desk {
-    margin: calc(-1 * var(--top)) 0 4.5rem;
-    padding: var(--top) 0 1.5rem;
+    margin: calc(-1 * var(--top)) 0 3rem;
+    padding: var(--top) 0 0;
     box-shadow: 0 0 0 100vmax var(--page);
     clip-path: inset(0 -100vmax);
   }
@@ -1578,7 +1613,7 @@ html body {
   }
 
   .trend-own {
-    stroke: var(--ink);
+    stroke: var(--you);
     stroke-width: 2;
     stroke-dasharray: 6 5;
   }
@@ -2353,7 +2388,7 @@ html body {
 
   .stand-prices .is-own,
   .compare .is-own {
-    background: var(--paper);
+    background: color-mix(in oklab, var(--you) 10%, var(--paper));
   }
 
   .compare .is-own,

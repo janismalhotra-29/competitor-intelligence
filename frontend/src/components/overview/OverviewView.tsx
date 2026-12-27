@@ -63,7 +63,7 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
 
   return (
     <>
-      <div className="desk tone">
+      <div className="desk">
         <div className="page-head home-head">
           <div>
             <h1>

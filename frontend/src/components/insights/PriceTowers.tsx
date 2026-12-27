@@ -46,7 +46,7 @@ export function PriceTowers({ competitors, pricingMap, company }: PriceTowersPro
       ),
     };
     if (own && shown.length > 0) {
-      scene.rows.push({ id: 'own', label: `${company!.name} (you)`, color: 'var(--ink)' });
+      scene.rows.push({ id: 'own', label: `${company!.name} (you)`, color: 'var(--you)' });
       scene.bars.push({
         row: shown.length,
         col: 0,

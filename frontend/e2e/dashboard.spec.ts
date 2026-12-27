@@ -160,7 +160,7 @@ test.describe('dashboard', () => {
   test('the theme is remembered', async ({ page }) => {
     await page.getByRole('button', { name: 'Switch between light and dark' }).click();
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
   for (const [device, size] of Object.entries({ 'a phone': { width: 390, height: 844 }, 'a laptop': { width: 1366, height: 768 } })) {

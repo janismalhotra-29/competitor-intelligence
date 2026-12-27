@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Pause, Play } from '@phosphor-icons/react';
 import { Segmented } from '@/components/ui/Segmented';
+import { useTheme } from '@/hooks/useTheme';
 import { competitorHref } from '@/hooks/useView';
 import { WEEK_MS } from '@/lib/insights';
 import { RISE_WEEKS, firstOf, riseOf, riseStory, showValue, type RiseMode } from '@/lib/rise';
@@ -21,6 +22,7 @@ interface RiseStageProps {
 
 /** The 3D model on the home page, with the same facts as a list beside it. */
 export function RiseStage({ competitors, changesMap, pricingMap, priceHistoryMap, company, now, onEditCompany }: RiseStageProps) {
+  const { theme } = useTheme();
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<RiseScene | null>(null);
   const [chosen, setChosen] = useState<RiseMode | null>(null);
@@ -61,7 +63,8 @@ export function RiseStage({ competitors, changesMap, pricingMap, priceHistoryMap
       scene.current?.destroy();
       scene.current = null;
     };
-  }, []);
+    // The scene takes its colors from the theme, so it is rebuilt when that changes
+  }, [theme]);
 
   useEffect(() => {
     latest.current = JSON.parse(key);
@@ -86,7 +89,7 @@ export function RiseStage({ competitors, changesMap, pricingMap, priceHistoryMap
           <h2 id="rise-title">{mode === 'price' ? 'Who is raising prices?' : 'Who changes the most?'}</h2>
           <p>
             {mode === 'price' ? 'A higher tower means a higher price.' : 'Each tower is a company. It grows each time the company changes its website.'}
-            {own && ' The glass ring is your price. Above it means more expensive than you.'}
+            {own && ' The pink ring is your price. Above it means more expensive than you.'}
           </p>
         </div>
         <Segmented
@@ -130,7 +133,7 @@ export function RiseStage({ competitors, changesMap, pricingMap, priceHistoryMap
         )}
 
         <div className="rise-side">
-          <p>{mode === 'price' ? 'Bright part: added in the last 12 weeks. Empty box: taken away. Click a company to see more.' : 'Counted over the last 12 weeks. Click a company to see more.'}</p>
+          <p>{mode === 'price' ? 'Light part: added in the last 12 weeks. Empty box: taken away. Click a company to see more.' : 'Counted over the last 12 weeks. Click a company to see more.'}</p>
           <ol>
             {rise.rows.map((row) => {
               const [first, last] = [firstOf(row), row.values.at(-1) ?? null];

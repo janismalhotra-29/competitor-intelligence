@@ -56,7 +56,7 @@ export function WhereYouStand({ company, competitors, pricingMap, featureMatrix,
               <li key={row.id} className={row.isOwn ? 'is-own' : undefined}>
                 {row.isOwn ? <span>{row.name} (you)</span> : <a href={competitorHref(row.id)}>{row.name}</a>}
                 <span className="stand-track" aria-hidden="true">
-                  <span style={{ width: `${(row.money.amount / highest) * 100}%`, background: row.isOwn ? 'var(--ink)' : colors[row.id] }} />
+                  <span style={{ width: `${(row.money.amount / highest) * 100}%`, background: row.isOwn ? 'var(--you)' : colors[row.id] }} />
                 </span>
                 <b>{formatMoney(row.money)}</b>
                 <span className="muted">{row.isOwn ? 'Your price' : gap(row.money.amount, row.money.currency)}</span>

@@ -5,7 +5,7 @@ const RADIUS = 3.55;
 const FULL = Math.PI * 2;
 /** The cards come out of the light one after the other, while the wheel turns to a stop */
 const SPIN_MS = 3400;
-const SPIN_TURNS = 0.6;
+const SPIN_TURNS = 0.35;
 const FIRST_CARD_MS = 350;
 const CARD_EVERY_MS = 70;
 const CARD_FLIGHT_MS = 1500;
@@ -217,10 +217,10 @@ export class WheelScene {
   /** A small warm light. */
   private flareOf(color: THREE.Color) {
     const flare = new THREE.Group();
-    const halo = this.spriteOf(softDot(), color, 0.32);
+    const halo = this.spriteOf(softDot(), color, 0.2);
     halo.scale.setScalar(5);
     const core = this.spriteOf(softDot(), '#fffaf0', 0.9);
-    core.scale.setScalar(0.8);
+    core.scale.setScalar(0.55);
     flare.add(halo, core);
     return flare;
   }

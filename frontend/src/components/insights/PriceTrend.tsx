@@ -81,7 +81,7 @@ export function PriceTrend({ competitors, priceHistoryMap, now, company }: Price
 
   // Names sit at the line ends; push apart any that would overlap
   const ends = series.map((s) => ({ ...s, amount: s.points.at(-1)!.amount }));
-  if (own && series.length > 0) ends.push({ id: 'own', name: `${company!.name} (you)`, color: 'var(--ink)', points: [], hasRecords: true, amount: own.amount });
+  if (own && series.length > 0) ends.push({ id: 'own', name: `${company!.name} (you)`, color: 'var(--you)', points: [], hasRecords: true, amount: own.amount });
   ends.sort((a, b) => b.amount - a.amount);
   const labels = spreadLabels(ends.map((s) => ({ ...s, labelY: y(s.amount) })));
 
