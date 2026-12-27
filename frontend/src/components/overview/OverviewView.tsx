@@ -7,9 +7,7 @@ import { Ledger } from './Ledger';
 import { HowItWorks } from './HowItWorks';
 import { LatestChange } from './LatestChange';
 import { WeekNews } from './WeekNews';
-import { ActivityStage } from '@/components/insights/ActivityStage';
-import { MostActive } from '@/components/insights/MostActive';
-import { PriceTrend } from '@/components/insights/PriceTrend';
+import { RiseStage } from '@/components/insights/RiseStage';
 import { listChanges } from '@/lib/changes';
 import { plural, timeAgo } from '@/lib/format';
 import type { OwnCompany } from '@/types';
@@ -30,11 +28,12 @@ interface OverviewViewProps {
   onCheckAll: () => void;
   onOpenChange: (competitorId: string, changeId: string) => void;
   onOpenIntro: () => void;
+  onEditCompany: () => void;
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function OverviewView({ queries, collectingMap, adding, company, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange, onOpenIntro }: OverviewViewProps) {
+export function OverviewView({ queries, collectingMap, adding, company, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange, onOpenIntro, onEditCompany }: OverviewViewProps) {
   const { competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;
   // Fixed when the page opens; the lists themselves refresh every 15 seconds
   const [now] = useState(() => Date.now());
@@ -65,7 +64,7 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
   return (
     <>
       <div className="desk tone">
-        <div className="page-head">
+        <div className="page-head home-head">
           <div>
             <h1>
               {thisWeek.length > 0
@@ -92,16 +91,27 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
           </div>
         </div>
 
-        <HowItWorks />
+        <RiseStage
+          competitors={competitors}
+          changesMap={changesMap}
+          pricingMap={pricingMap}
+          priceHistoryMap={priceHistoryMap}
+          company={company}
+          now={now}
+          onEditCompany={onEditCompany}
+        />
 
         {latest && (
           <WeekNews
             title={thisWeek.length > 0 ? 'What happened this week' : 'What happened last'}
             entries={thisWeek.length > 0 ? thisWeek : changes.slice(0, 3)}
+            competitors={competitors}
             priceHistoryMap={priceHistoryMap}
             onOpen={onOpenChange}
           />
         )}
+
+        <HowItWorks />
       </div>
 
       {latest && (
@@ -112,13 +122,6 @@ export function OverviewView({ queries, collectingMap, adding, company, progress
           onOpen={() => onOpenChange(latest.competitor.id, latest.change.id)}
         />
       )}
-
-      <div className="duo">
-        <PriceTrend competitors={competitors} priceHistoryMap={priceHistoryMap} now={now} company={company} />
-        <MostActive competitors={competitors} changesMap={changesMap} now={now} />
-      </div>
-
-      <ActivityStage competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} now={now} onOpen={onOpenChange} />
 
       <section className="block" aria-labelledby="competitors-title">
         <h2 id="competitors-title">All your competitors</h2>

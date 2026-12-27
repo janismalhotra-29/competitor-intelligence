@@ -185,14 +185,16 @@ export default function Home() {
                 onCheckAll={checkAll}
                 onOpenChange={openChange}
                 onOpenIntro={() => setIntroOpen(true)}
+                onEditCompany={() => setOwnOpen(true)}
               />
             )}
-            {route.view === 'changes' && <ChangesView competitors={competitors} changesMap={queries.changesMap} onOpen={openChange} onOpenWatchWords={() => setWordsOpen(true)} />}
+            {route.view === 'changes' && <ChangesView competitors={competitors} snapshotsMap={queries.snapshotsMap} changesMap={queries.changesMap} onOpen={openChange} onOpenWatchWords={() => setWordsOpen(true)} />}
             {route.view === 'compare' && (
               <CompareView
                 tracked={competitors}
                 changesMap={queries.changesMap}
                 pricingMap={queries.pricingMap}
+                priceHistoryMap={queries.priceHistoryMap}
                 company={company}
                 onSaveCompany={ownMutations.saveMutation}
                 onEditCompany={() => setOwnOpen(true)}

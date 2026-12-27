@@ -26,7 +26,7 @@ test('the opening screen: turn the wheel, open a card, show the list, go to the 
 
   await intro.getByRole('button', { name: 'Go to dashboard' }).click();
   await expect(intro).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Who changes a lot, and when' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who is raising prices?' })).toBeVisible();
 
   // It plays again on the next visit, but a link to another page goes straight there
   await page.reload();
@@ -63,6 +63,20 @@ test.describe('dashboard', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('5 of 5 competitors changed their website this week');
   });
 
+  test('the 3D model plays 12 weeks and tells the story of a company', async ({ page }) => {
+    const model = page.getByRole('region', { name: 'Who is raising prices?' });
+    await expect(model.locator('canvas')).toBeVisible();
+    await expect(model.getByText('Today', { exact: true })).toBeVisible({ timeout: 40_000 });
+    await expect(model.locator('.rise-tag')).toHaveCount(6);
+
+    await model.getByRole('button', { name: /^northbeam/ }).click();
+    await expect(model.getByText('Its price went up by $5, from $10 to $15.')).toBeVisible();
+    await expect(model.getByText('It costs $2 more than you.')).toBeVisible();
+
+    await model.getByLabel('Week').fill('0');
+    await expect(model.locator('.rise-tag', { hasText: 'northbeam' })).toContainText('$10');
+  });
+
   test('a change can be read as text and as 3D layers', async ({ page }) => {
     await page.getByRole('button', { name: 'See what changed' }).first().click();
     const dialog = page.getByRole('dialog');
@@ -75,6 +89,7 @@ test.describe('dashboard', () => {
   });
 
   test('the 3D chart draws, and has a flat version', async ({ page }) => {
+    await page.goto('/#changes');
     await expect(page.locator('.scene canvas')).toBeVisible();
     await page.getByRole('button', { name: 'Flat' }).click();
     await expect(page.locator('.stage .activity')).toBeVisible();
@@ -83,8 +98,9 @@ test.describe('dashboard', () => {
   test('the pages have their own links', async ({ page }) => {
     await page.getByRole('link', { name: 'Compare' }).click();
     await expect(page.getByText('kaam.example is $9 a month cheaper to start.')).toBeVisible();
+    await expect(page.locator('.versus-track').first()).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Who changes a lot, and when' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who is raising prices?' })).toBeVisible();
     await page.goto('/#competitor-northbeam');
     await expect(page.getByRole('heading', { name: 'Plans and prices' })).toBeVisible();
   });

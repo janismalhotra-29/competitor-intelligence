@@ -1,57 +1,59 @@
-import { ArrowRight, TrendDown, TrendUp } from '@phosphor-icons/react';
-import { Impact } from '@/components/ui/Impact';
+import { ArrowRight } from '@phosphor-icons/react';
 import type { ChangeEntry } from '@/lib/changes';
 import { describeChange, domainOf, timeAgo } from '@/lib/format';
+import { competitorColors } from '@/lib/insights';
 import { plainChange } from '@/lib/plainChange';
-import type { PriceRecord } from '@/types';
+import type { Competitor, PriceRecord } from '@/types';
 
 interface WeekNewsProps {
   title: string;
   entries: ChangeEntry[];
+  /** All of them, because the colors depend on it */
+  competitors: Competitor[];
   priceHistoryMap: Record<string, PriceRecord[]>;
   onOpen: (competitorId: string, changeId: string) => void;
 }
 
 const MOST = 4;
 
-/** The answer to "what is going on?", before any chart. */
-export function WeekNews({ title, entries, priceHistoryMap, onOpen }: WeekNewsProps) {
+/** The newest changes as cards in the color of each company, like the ones on the opening screen. */
+export function WeekNews({ title, entries, competitors, priceHistoryMap, onOpen }: WeekNewsProps) {
+  const colors = competitorColors(competitors);
+
   return (
     <section className="news" aria-labelledby="news-title">
-      <h2 id="news-title">{title}</h2>
+      <div className="news-head">
+        <h2 id="news-title">{title}</h2>
+        {entries.length > MOST && (
+          <a className="link-btn" href="#changes">
+            See all changes
+          </a>
+        )}
+      </div>
       <ul>
         {entries.slice(0, MOST).map(({ competitor, change }) => {
-          const { kind, did, prices } = plainChange(change, priceHistoryMap[competitor.id]);
+          const { did, prices } = plainChange(change, priceHistoryMap[competitor.id]);
           return (
             <li key={change.id}>
-              <div>
-                <h3>
-                  {domainOf(competitor.url)} {did}
-                </h3>
+              <button type="button" style={{ '--own': colors[competitor.id] } as React.CSSProperties} onClick={() => onOpen(competitor.id, change.id)}>
+                <span className="news-who">
+                  <b>{domainOf(competitor.url)}</b> {did}
+                </span>
                 {prices && (
-                  <p className="news-price">
-                    {prices.from} <ArrowRight size={22} weight="bold" aria-label="to" /> {prices.to}
-                    {kind === 'up' ? <TrendUp size={26} weight="bold" aria-hidden="true" /> : <TrendDown size={26} weight="bold" aria-hidden="true" />}
-                  </p>
+                  <span className="news-price">
+                    {prices.from} <ArrowRight size={26} weight="bold" aria-label="to" /> {prices.to}
+                  </span>
                 )}
-                <p>{describeChange(change)}</p>
-                <p className="news-meta">
-                  <Impact level={change.aiSummary?.significance} />
+                <span className={prices ? 'news-text' : 'news-text news-only'}>{describeChange(change)}</span>
+                <span className="news-foot">
                   <span>{timeAgo(change.detectedAt)}</span>
-                </p>
-              </div>
-              <button type="button" className="btn" onClick={() => onOpen(competitor.id, change.id)}>
-                See what changed
+                  <span>See what changed</span>
+                </span>
               </button>
             </li>
           );
         })}
       </ul>
-      {entries.length > MOST && (
-        <a className="link-btn" href="#changes">
-          See all changes
-        </a>
-      )}
     </section>
   );
 }

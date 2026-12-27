@@ -3,20 +3,23 @@
 import React, { useState } from 'react';
 import { DownloadSimple, Eye } from '@phosphor-icons/react';
 import { ChangeList } from './ChangeList';
+import { ActivityStage } from '@/components/insights/ActivityStage';
 import { Segmented } from '@/components/ui/Segmented';
 import { changesToCsv, filterChanges, listChanges, type ImpactFilter } from '@/lib/changes';
 import { domainOf, downloadText, plural } from '@/lib/format';
-import type { Change, Competitor } from '@/types';
+import type { Change, Competitor, Snapshot } from '@/types';
 
 interface ChangesViewProps {
   competitors: Competitor[];
+  snapshotsMap: Record<string, Snapshot[]>;
   changesMap: Record<string, Change[]>;
   onOpen: (competitorId: string, changeId: string) => void;
   onOpenWatchWords: () => void;
 }
 
-export function ChangesView({ competitors, changesMap, onOpen, onOpenWatchWords }: ChangesViewProps) {
+export function ChangesView({ competitors, snapshotsMap, changesMap, onOpen, onOpenWatchWords }: ChangesViewProps) {
   const [competitorId, setCompetitorId] = useState('all');
+  const [now] = useState(() => Date.now());
   const [search, setSearch] = useState('');
   const [impact, setImpact] = useState<ImpactFilter>('ALL');
 
@@ -57,6 +60,8 @@ export function ChangesView({ competitors, changesMap, onOpen, onOpenWatchWords 
           </button>
         </div>
       </div>
+
+      {all.length > 0 && <ActivityStage competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} now={now} onOpen={onOpen} />}
 
       {all.length > 0 && (
         <div className="filters">

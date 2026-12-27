@@ -52,7 +52,7 @@ const COMPANIES: Record<string, DemoCompany> = {
     prices: [
       { daysAgo: 0, plans: { Free: 0, Team: 15, Business: 29 } },
       { daysAgo: 52, plans: { Free: 0, Team: 12, Business: 24 } },
-      { daysAgo: NIGHTS - 1, plans: { Free: 0, Team: 10, Business: 22 } },
+      { daysAgo: NIGHTS + 1, plans: { Free: 0, Team: 10, Business: 22 } },
     ],
     changes: [
       {
@@ -89,7 +89,7 @@ const COMPANIES: Record<string, DemoCompany> = {
     features: { Starter: ['Boards', 'GST billing'], Growth: ['Boards', 'GST billing', 'WhatsApp reminders', 'Guest access'] },
     prices: [
       { daysAgo: 14, plans: { Starter: 6, Growth: 18 } },
-      { daysAgo: NIGHTS - 1, plans: { Starter: 5, Growth: 14 } },
+      { daysAgo: NIGHTS + 1, plans: { Starter: 5, Growth: 14 } },
     ],
     changes: [
       {
@@ -116,7 +116,7 @@ const COMPANIES: Record<string, DemoCompany> = {
     features: { Solo: ['Roadmaps'], Studio: ['Roadmaps', 'Guest access'], Agency: ['Roadmaps', 'Guest access', 'Client workspaces'] },
     prices: [
       { daysAgo: 40, plans: { Solo: 9, Studio: 39 } },
-      { daysAgo: NIGHTS - 1, plans: { Solo: 12, Studio: 39 } },
+      { daysAgo: NIGHTS + 1, plans: { Solo: 12, Studio: 39 } },
     ],
     changes: [
       change(40, 'HIGH', 'The Solo plan is cheaper. It went from $12 to $9.', same('Solo'), removed('$12'), added('$9'), same('Studio\n$39')),
@@ -130,7 +130,7 @@ const COMPANIES: Record<string, DemoCompany> = {
     prices: [
       { daysAgo: 30, plans: { Basic: 14, Pro: 49 } },
       { daysAgo: 61, plans: { Basic: 17, Pro: 49 } },
-      { daysAgo: NIGHTS - 1, plans: { Basic: 19, Pro: 49 } },
+      { daysAgo: NIGHTS + 1, plans: { Basic: 19, Pro: 49 } },
     ],
     changes: [
       {
@@ -157,7 +157,7 @@ const COMPANIES: Record<string, DemoCompany> = {
     features: { Lite: ['Boards', 'Contracts'], Plus: ['Boards', 'Contracts', 'Guest access', 'Client workspaces', 'Audit log'] },
     prices: [
       { daysAgo: 23, plans: { Lite: 11, Plus: 20 } },
-      { daysAgo: NIGHTS - 1, plans: { Lite: 8, Plus: 16 } },
+      { daysAgo: NIGHTS + 1, plans: { Lite: 8, Plus: 16 } },
     ],
     changes: [
       {

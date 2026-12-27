@@ -5,23 +5,25 @@ import { Check } from '@phosphor-icons/react';
 import { toast } from '@xenon-kit/web';
 import { useBattlecard } from '@/hooks/useBattlecard';
 import { HeadToHead } from '@/components/insights/HeadToHead';
+import { PriceTrend } from '@/components/insights/PriceTrend';
 import { PriceTowers } from '@/components/insights/PriceTowers';
 import { WhereYouStand } from './WhereYouStand';
 import { downloadMarkdown, errorMessage, formatPeriod, plural } from '@/lib/format';
 import { hasFeature, toggleFeature } from '@/lib/standing';
-import type { Change, Competitor, OwnCompany, PricingPlan } from '@/types';
+import type { Change, Competitor, OwnCompany, PriceRecord, PricingPlan } from '@/types';
 
 interface CompareViewProps {
   tracked: Competitor[];
   changesMap: Record<string, Change[]>;
   pricingMap: Record<string, PricingPlan[]>;
+  priceHistoryMap: Record<string, PriceRecord[]>;
   /** Null while it loads, or when it can't be loaded */
   company: OwnCompany | null;
   onSaveCompany: (company: OwnCompany) => Promise<void>;
   onEditCompany: () => void;
 }
 
-export function CompareView({ tracked, changesMap, pricingMap, company, onSaveCompany, onEditCompany }: CompareViewProps) {
+export function CompareView({ tracked, changesMap, pricingMap, priceHistoryMap, company, onSaveCompany, onEditCompany }: CompareViewProps) {
   const [now] = useState(() => Date.now());
   const { queries } = useBattlecard();
   const { battlecard, error, loading } = queries;
@@ -63,8 +65,14 @@ export function CompareView({ tracked, changesMap, pricingMap, company, onSaveCo
         </div>
       )}
 
+      {tracked.length > 0 && (
+        <div className="block">
+          <PriceTrend competitors={tracked} priceHistoryMap={priceHistoryMap} now={now} company={own} />
+        </div>
+      )}
+
       {competitors.length === 0 ? (
-        <p className="empty">Add a competitor on the Overview page to compare plans and features.</p>
+        <p className="empty">Add a competitor on the home page to compare plans and features.</p>
       ) : (
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Comparison table">
           <table className="compare">

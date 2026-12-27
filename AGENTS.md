@@ -21,6 +21,7 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 - `frontend/src/lib/demo/` answers the same requests as the backend, for the public demo. Update it when an API response changes.
 - Each competitor keeps one color everywhere, from `competitorColors()`. Red is for changes and the main button, so no competitor gets it.
 - Someone who has never seen the app must understand it: say what happened in a plain sentence first (`lib/plainChange.ts`), then show a chart. Every chart says how to read it.
+- The home page has one big thing: the 3D model (`components/insights/riseScene.ts`, its numbers come from `lib/rise.ts`). Other charts belong to Changes and Compare.
 - Text is bold enough, large and high in contrast. Never print sentences on 3D cards, where they turn blurry, and never put words on top of moving things. The `.tone` class keeps a part dark in the light theme (opening screen, top bar, 3D chart). Colors are the variables at the top of `globals.css`.
 - 3D scenes live in `frontend/src/components/insights/barScene.ts`. Always give them a flat or text alternative.
 - Webhook URLs are secrets. Return `getPublicConfig()` from the API, never `getConfig()`.
