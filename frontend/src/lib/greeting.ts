@@ -1,21 +1,5 @@
-const KEY = 'intro-seen';
+// Links to another page go straight there
+const START_PAGES = ['', '#overview'];
 
-// A link to a certain page goes straight there
-const openedAtStart = typeof window !== 'undefined' && window.location.hash === '';
-
-/** The opening screen shows once per visit. */
-export function shouldGreet(): boolean {
-  try {
-    return openedAtStart && sessionStorage.getItem(KEY) === null;
-  } catch {
-    return openedAtStart;
-  }
-}
-
-export function markGreeted(): void {
-  try {
-    sessionStorage.setItem(KEY, '1');
-  } catch {
-    // Private windows may refuse storage; the screen then simply shows again next time
-  }
-}
+/** The opening screen plays every time the site is opened, but not when moving around inside it. */
+export const openedAtStart = typeof window !== 'undefined' && START_PAGES.includes(window.location.hash);

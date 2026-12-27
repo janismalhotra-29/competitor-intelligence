@@ -1,21 +1,21 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Pause, Play } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, Pause, Play, X } from '@phosphor-icons/react';
 import { Sparkbars } from '@/components/insights/Sparkbars';
 import { competitorHref } from '@/hooks/useView';
-import { describeChange, domainOf, plural, timeAgo } from '@/lib/format';
-import { DAY_MS, WEEK_MS, changesBetween, competitorColors, entryPrice, formatMoney } from '@/lib/insights';
-import type { Change, Competitor, PricingPlan } from '@/types';
-import { ringFor } from './orbit';
-import type { OrbitScene } from './orbitScene';
+import { describeChange, plural, timeAgo } from '@/lib/format';
+import { WEEK_MS, changesBetween, formatMoney } from '@/lib/insights';
+import type { Change, Competitor, PricingPlan, Snapshot } from '@/types';
+import { CountUp } from './CountUp';
+import { toCards, toRows } from './cards';
+import type { WheelScene } from './wheelScene';
 
-/** More than this would not fit around the middle. The list has everyone. */
-const MOST_ON_TABLE = 8;
-const LEAVE_MS = 620;
+const LEAVE_MS = 700;
 
 interface IntroProps {
   competitors: Competitor[];
+  snapshotsMap: Record<string, Snapshot[]>;
   changesMap: Record<string, Change[]>;
   pricingMap: Record<string, PricingPlan[]>;
   /** The closing animation starts */
@@ -25,42 +25,20 @@ interface IntroProps {
 
 const prefersCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The opening screen: you in the middle of a table, your competitors around you, and the whole list one click away. */
-export function Intro({ competitors, changesMap, pricingMap, onLeave, onClose }: IntroProps) {
+/** The opening screen: everything found about the competitors, on a wheel of cards around you. */
+export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, onLeave, onClose }: IntroProps) {
   const [now] = useState(() => Date.now());
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [aside, setAside] = useState<string[]>([]);
+  // Set once: the lists refresh in the background, and the cards should not change while being watched
+  const [rows] = useState(() => toRows({ competitors, snapshotsMap, changesMap, pricingMap }, now));
+  const [cards] = useState(() => toCards(rows));
+  const [view, setView] = useState<'wheel' | 'detail' | 'list'>('wheel');
+  const [front, setFront] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [listOpen, setListOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [flat, setFlat] = useState(false);
+  const [flat, setFlat] = useState(cards.length === 0);
   const dialog = useRef<HTMLDialogElement>(null);
   const host = useRef<HTMLDivElement>(null);
-  const labels = useRef<HTMLDivElement>(null);
-  const you = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const scene = useRef<OrbitScene | null>(null);
-  const dragging = useRef(false);
-
-  // Set once: the lists refresh in the background, and nobody should jump while being watched
-  const [rows] = useState(() => {
-    const colors = competitorColors(competitors);
-    const all = competitors
-      .map((c) => ({
-        id: c.id,
-        domain: domainOf(c.url),
-        color: colors[c.id],
-        changes: changesMap[c.id] ?? [],
-        count: changesBetween(changesMap[c.id] ?? [], now - 30 * DAY_MS, now).length,
-        price: entryPrice(pricingMap[c.id] ?? []),
-        latest: (changesMap[c.id] ?? []).find((change) => change.hasChanges),
-      }))
-      .sort((a, b) => b.count - a.count);
-    const most = Math.max(1, ...all.map((row) => row.count));
-    return all.map((row) => ({ ...row, ring: ringFor(row.count, most) }));
-  });
-  const onTable = rows.slice(0, MOST_ON_TABLE);
-  const showsList = listOpen || flat;
+  const scene = useRef<WheelScene | null>(null);
 
   useEffect(() => {
     const element = dialog.current;
@@ -70,171 +48,215 @@ export function Intro({ competitors, changesMap, pricingMap, onLeave, onClose }:
   }, []);
 
   useEffect(() => {
+    if (cards.length === 0) return;
     let active = true;
-    import('./orbitScene')
-      .then(({ OrbitScene }) => {
-        if (!active || !host.current || !labels.current || !you.current) return;
-        const items = rows.slice(0, MOST_ON_TABLE).map(({ id, ring, count, color }) => ({ id, ring, changes: count, color }));
-        scene.current = new OrbitScene(host.current, labels.current, you.current, items, prefersCalm(), {
-          onAside: (id, isAside) => setAside((ids) => (isAside ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id))),
-          onDrag: (id) => {
-            dragging.current = id !== null;
-            if (id) setSelectedId(id);
-          },
-        });
-      })
-      // Without 3D the list says the same
-      .catch(() => active && setFlat(true));
+    const start = async () => {
+      const [{ WheelScene }, { paintCard }] = await Promise.all([
+        import('./wheelScene'),
+        import('./paintCard'),
+        document.fonts.load('800 condensed 80px "Archivo Variable"'),
+        document.fonts.load('600 34px "Archivo Variable"'),
+      ]);
+      if (!active || !host.current) return;
+      const style = getComputedStyle(host.current);
+      const read = (css: string) => style.getPropertyValue(css.replace(/^var\((.+)\)$/, '$1')).trim();
+      const pictures = await Promise.all(
+        cards.map(async (card) => ({ canvas: await paintCard(card, read(card.row.color)), color: read(card.row.color) })),
+      );
+      if (!active || !host.current) return;
+      scene.current = new WheelScene(host.current, pictures, read('--marker'), read('--night'), prefersCalm(), {
+        onFront: setFront,
+        onPick: (index) => {
+          scene.current?.show(index);
+          setFront(index);
+          setView('detail');
+        },
+        onTouch: () => setPaused(true),
+      });
+    };
+    // Without 3D the list says the same
+    start().catch(() => active && setFlat(true));
     return () => {
       active = false;
       scene.current?.destroy();
       scene.current = null;
     };
-  }, [rows]);
+  }, [cards]);
 
   useEffect(() => scene.current?.setPaused(paused), [paused]);
 
-  useEffect(() => {
-    if (!listOpen) return scene.current?.showList(null);
-    const slots = [...(list.current?.querySelectorAll<HTMLElement>('[data-slot]') ?? [])];
-    scene.current?.showList(new Map(slots.map((slot) => [slot.dataset.slot ?? '', slot])));
-  }, [listOpen]);
-
   const leave = () => {
     if (leaving) return;
-    if (prefersCalm()) return onClose();
+    if (prefersCalm() || flat) return onClose();
     setLeaving(true);
     onLeave();
     scene.current?.leave();
     setTimeout(onClose, LEAVE_MS);
   };
 
+  const openCard = () => {
+    scene.current?.show(front);
+    setView('detail');
+  };
+
+  const back = () => {
+    scene.current?.setMode('wheel');
+    setView('wheel');
+  };
+
+  const showList = () => {
+    scene.current?.setMode('list');
+    setView('list');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const direction = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!direction || view === 'list' || flat) return;
+    e.preventDefault();
+    setPaused(true);
+    scene.current?.next(direction as 1 | -1);
+  };
+
   const movedThisWeek = useMemo(
     () => competitors.filter((c) => changesBetween(changesMap[c.id] ?? [], now - WEEK_MS, now).length > 0).length,
     [competitors, changesMap, now],
   );
-  const selected = onTable.find((row) => row.id === selectedId);
+  const card = cards[front];
+  const showsList = view === 'list' || flat;
 
   return (
     <dialog
       ref={dialog}
       tabIndex={-1}
-      className={`intro tone${leaving ? ' intro-leaving' : ''}`}
+      className={`intro tone intro-${showsList ? 'list' : view}${leaving ? ' intro-leaving' : ''}`}
       aria-labelledby="intro-title"
+      onKeyDown={handleKeyDown}
       onCancel={(e) => {
         e.preventDefault();
-        leave();
+        if (view === 'wheel' || flat) leave();
+        else back();
       }}
     >
       <div className="intro-canvas" ref={host} aria-hidden="true" />
-      <div className="intro-page">
-        <header className="intro-head">
-          <h1 id="intro-title">
-            {movedThisWeek > 0
-              ? `${movedThisWeek} of your ${plural(competitors.length, 'competitor')} moved this week`
-              : 'Your competitors were quiet this week'}
-          </h1>
-          <p>Every coin is a change in the last 30 days. {showsList ? 'The busiest come first.' : 'The busiest stand closest to you.'}</p>
-        </header>
 
-        {showsList ? (
-          <ul className="pop-list" ref={list}>
-            {rows.map((row, i) => (
-              <li key={row.id} style={{ '--own': row.color, '--order': i } as React.CSSProperties}>
-                <span className="pop-slot" data-slot={row.id} aria-hidden="true">
-                  {(flat || i >= MOST_ON_TABLE) && <i />}
+      <header className="intro-head">
+        <h1 id="intro-title">
+          {movedThisWeek > 0
+            ? `${movedThisWeek} of your ${plural(competitors.length, 'competitor')} moved this week`
+            : 'Your competitors were quiet this week'}
+        </h1>
+        <button type="button" className="btn" onClick={leave}>
+          {showsList ? 'Open the dashboard' : 'Skip'}
+        </button>
+      </header>
+
+      {!showsList && card && view === 'wheel' && (
+        <div className="front">
+          <p className="front-caption" key={`${card.key}-caption`}>
+            {front + 1} / {cards.length}
+            <span>{card.caption}</span>
+          </p>
+          <button type="button" className="front-name" style={{ '--letters': card.row.domain.length } as React.CSSProperties} onClick={openCard} aria-label={`Open ${card.row.domain}`}>
+            {/* One letter at a time; the label above keeps it readable for screen readers */}
+            <span key={card.key} aria-hidden="true">
+              {[...card.row.domain].map((letter, i) => (
+                <span key={i} style={{ '--order': i } as React.CSSProperties}>
+                  {letter}
                 </span>
-                <a className="pop-card" href={competitorHref(row.id)} onClick={onClose}>
-                  <span className="pop-name">
-                    <b>{row.domain}</b>
-                    <span>{row.count > 0 ? `${plural(row.count, 'change')} in 30 days` : 'No changes in 30 days'}</span>
-                  </span>
-                  <span className="pop-latest">
-                    {row.latest ? `${describeChange(row.latest)} (${timeAgo(row.latest.detectedAt)})` : 'Nothing has changed so far.'}
-                  </span>
-                  <Sparkbars changes={row.changes} color={row.color} now={now} />
-                  <span className="pop-price">
-                    <b>{row.price ? formatMoney(row.price) : 'No price'}</b>
-                    <span>{row.price ? 'a month' : 'saved yet'}</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div />
-        )}
-
-        <div className="orbit-labels" ref={labels} hidden={showsList}>
-          <button type="button" className="orbit-you" ref={you} onClick={() => setListOpen(true)} aria-label="You. Show everyone">
-            You
+              ))}
+            </span>
           </button>
-          {onTable.map((row) => (
-            <button
-              key={row.id}
-              type="button"
-              data-orbit={row.id}
-              className="orbit-item"
-              aria-pressed={selectedId === row.id}
-              onClick={() => !dragging.current && setSelectedId(selectedId === row.id ? null : row.id)}
-            >
-              <b>{row.domain}</b>
-              <span>{plural(row.count, 'change')}</span>
-            </button>
-          ))}
+          <p className="front-hint">Scroll or drag to turn the wheel. Click a card to open it.</p>
         </div>
+      )}
 
-        <footer className="intro-foot">
-          <div className="intro-facts" aria-live="polite">
-            {showsList ? (
-              <p>Choose a competitor to open its page.</p>
-            ) : selected ? (
-              <>
-                <p>
-                  <b>{selected.domain}</b> {selected.price ? `starts at ${formatMoney(selected.price)} a month. ` : 'has no price saved yet. '}
-                  {selected.latest ? `${describeChange(selected.latest)} (${timeAgo(selected.latest.detectedAt)})` : 'No changes found so far.'}
-                </p>
-                <p>
-                  <button type="button" className="link-btn" onClick={() => scene.current?.setAside(selected.id, !aside.includes(selected.id))}>
-                    {aside.includes(selected.id) ? 'Bring it back' : 'Set it aside'}
-                  </button>
-                  <a className="link-btn" href={competitorHref(selected.id)} onClick={onClose}>
-                    Open its page
-                  </a>
-                </p>
-              </>
-            ) : (
-              <p>Drag a stack off the table to set it aside, or click one to see its numbers.</p>
-            )}
+      {view === 'detail' && card && (
+        <section className="detail" key={card.key} aria-label={card.row.domain}>
+          <h2 style={{ '--own': card.row.color, '--letters': card.row.domain.length } as React.CSSProperties}>{card.row.domain}</h2>
+          <p>{card.row.latest ? describeChange(card.row.latest) : 'Nothing has changed so far.'}</p>
+          <dl>
+            <div>
+              <dd>
+                <CountUp value={card.row.count} />
+              </dd>
+              <dt>{card.row.count === 1 ? 'change' : 'changes'} in 30 days</dt>
+            </div>
+            <div>
+              <dd>{card.row.price ? <b>{formatMoney(card.row.price)}</b> : <b>None</b>}</dd>
+              <dt>{card.row.price ? 'a month to start' : 'price found yet'}</dt>
+            </div>
+            <div>
+              <dd>
+                <CountUp value={card.row.checks} />
+              </dd>
+              <dt>{card.row.checks === 1 ? 'check' : 'checks'} so far</dt>
+            </div>
+          </dl>
+          <Sparkbars changes={card.row.changes} color={card.row.color} now={now} />
+          <div className="detail-actions">
+            <a className="btn btn-primary" href={competitorHref(card.row.id)} onClick={onClose}>
+              Open its page
+            </a>
+            <button type="button" className="btn" onClick={back}>
+              <X size={18} />
+              Back to the wheel
+            </button>
           </div>
-          <div className="intro-actions">
-            {listOpen && !flat && (
-              <button type="button" className="btn" onClick={() => setListOpen(false)}>
-                <ArrowLeft size={18} />
-                Back to the table
-              </button>
-            )}
-            {!showsList && (
-              <>
-                <button type="button" className="icon-btn" onClick={() => setPaused(!paused)} aria-label={paused ? 'Keep them moving' : 'Stop them moving'}>
+        </section>
+      )}
+
+      {showsList && (
+        <ul className="pop-list">
+          {rows.map((row, i) => (
+            <li key={row.id} style={{ '--own': row.color, '--order': i } as React.CSSProperties}>
+              <a className="pop-card" href={competitorHref(row.id)} onClick={onClose}>
+                <span className="pop-name">
+                  <b>{row.domain}</b>
+                  <span>{row.count > 0 ? `${plural(row.count, 'change')} in 30 days` : 'No changes in 30 days'}</span>
+                </span>
+                <span className="pop-latest">
+                  {row.latest ? `${describeChange(row.latest)} (${timeAgo(row.latest.detectedAt)})` : 'Nothing has changed so far.'}
+                </span>
+                <Sparkbars changes={row.changes} color={row.color} now={now} />
+                <span className="pop-price">
+                  <b>{row.price ? formatMoney(row.price) : 'No price'}</b>
+                  <span>{row.price ? 'a month' : 'saved yet'}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!flat && (
+        <div className="intro-actions">
+          {view === 'list' ? (
+            <button type="button" className="btn" onClick={back}>
+              <ArrowLeft size={18} />
+              Back to the wheel
+            </button>
+          ) : (
+            <>
+              {view === 'wheel' && (
+                <button type="button" className="icon-btn" onClick={() => setPaused(!paused)} aria-label={paused ? 'Keep it turning' : 'Stop it turning'}>
                   {paused ? <Play size={20} /> : <Pause size={20} />}
                 </button>
-                <button type="button" className="btn" onClick={leave}>
-                  Skip
-                </button>
-                <button type="button" className="btn btn-primary" onClick={() => setListOpen(true)}>
+              )}
+              <button type="button" className="icon-btn" onClick={() => scene.current?.next(-1)} aria-label="Previous card">
+                <ArrowLeft size={20} />
+              </button>
+              <button type="button" className="icon-btn" onClick={() => scene.current?.next(1)} aria-label="Next card">
+                <ArrowRight size={20} />
+              </button>
+              {view === 'wheel' && (
+                <button type="button" className="btn btn-primary" onClick={showList}>
                   Show everyone
                 </button>
-              </>
-            )}
-            {showsList && (
-              <button type="button" className="btn btn-primary" onClick={leave}>
-                Open the dashboard
-              </button>
-            )}
-          </div>
-        </footer>
-      </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
     </dialog>
   );
 }

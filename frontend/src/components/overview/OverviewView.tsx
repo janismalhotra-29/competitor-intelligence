@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowClockwise, Planet, Plus } from '@phosphor-icons/react';
+import { ArrowClockwise, CardsThree, Plus } from '@phosphor-icons/react';
 import { AddCompetitor } from './AddCompetitor';
 import { Ledger } from './Ledger';
 import { LatestChange } from './LatestChange';
@@ -76,8 +76,8 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
           </div>
           <div className="page-actions">
             <button type="button" className="btn" onClick={onOpenIntro}>
-              <Planet size={18} />
-              Table view
+              <CardsThree size={18} />
+              Wheel view
             </button>
             <button type="button" className="btn" disabled={progress !== null} onClick={onCheckAll}>
               <ArrowClockwise size={18} className={progress ? 'spin' : undefined} />

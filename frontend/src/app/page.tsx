@@ -19,7 +19,7 @@ import { useAlerts } from '@/hooks/useAlerts';
 import { useCompetitors, type CheckResult } from '@/hooks/useCompetitors';
 import { useView } from '@/hooks/useView';
 import { domainOf, plural } from '@/lib/format';
-import { markGreeted, shouldGreet } from '@/lib/greeting';
+import { openedAtStart } from '@/lib/greeting';
 import type { Competitor } from '@/types';
 
 function announce(domain: string, result: CheckResult) {
@@ -108,7 +108,7 @@ export default function Home() {
   const openCompetitor = competitors.find((c) => c.id === openCompetitorId);
   const shown = route.view === 'competitor' ? competitors.find((c) => c.id === route.competitorId) : undefined;
   const isEmpty = competitors.length === 0;
-  const greeting = !queries.loading && !isEmpty && (introOpen ?? shouldGreet());
+  const greeting = !queries.loading && !isEmpty && (introOpen ?? openedAtStart);
 
   return (
     <>
@@ -203,11 +203,11 @@ export default function Home() {
       {greeting && queries.ready && (
         <Intro
           competitors={competitors}
+          snapshotsMap={queries.snapshotsMap}
           changesMap={queries.changesMap}
           pricingMap={queries.pricingMap}
           onLeave={() => setIntroLeaving(true)}
           onClose={() => {
-            markGreeted();
             setIntroLeaving(false);
             setIntroOpen(false);
           }}

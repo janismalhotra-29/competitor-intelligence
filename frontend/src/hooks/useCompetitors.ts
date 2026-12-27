@@ -24,7 +24,7 @@ function readFailure(metadata?: string | null): string {
 export function useCompetitors() {
   const [competitors, setCompetitors] = useState<Competitor[]>([]);
   const [loading, setLoading] = useState(true);
-  // True once every competitor's changes and plans have arrived, or failed to
+  // True once every competitor's snapshots, changes and plans have arrived, or failed to
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
@@ -68,7 +68,7 @@ export function useCompetitors() {
           setLoading(false);
           if (Array.isArray(data)) {
             const details = data.map((c) => {
-              apiGetSnapshots(c.id).then((snaps) => {
+              const snapshots = apiGetSnapshots(c.id).then((snaps) => {
                 if (isMounted) setSnapshotsMap((prev) => ({ ...prev, [c.id]: snaps }));
               }).catch(() => {});
               const changes = apiGetChanges(c.id).then((chgs) => {
@@ -80,7 +80,7 @@ export function useCompetitors() {
               fetchPriceHistory(c.id).then((records) => {
                 if (isMounted) setPriceHistoryMap((prev) => ({ ...prev, [c.id]: records }));
               }).catch(() => {});
-              return Promise.all([changes, plans]);
+              return Promise.all([snapshots, changes, plans]);
             });
             void Promise.all(details).then(() => isMounted && setReady(true));
           }

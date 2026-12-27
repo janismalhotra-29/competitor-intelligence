@@ -69,13 +69,13 @@ export class BarScene {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     // Daylight from the upper left, so that every block has a light, a middle and a dark side
-    const sun = new THREE.DirectionalLight('#fff8ea', 2.1);
+    const sun = new THREE.DirectionalLight('#fff4f2', 2.1);
     sun.position.set(-9, 15, 7);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.radius = 3;
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 45 });
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#b9c8b8', 1.9), sun, this.stage);
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#8d7f8a', 1.9), sun, this.stage);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     Object.assign(this.controls, {
