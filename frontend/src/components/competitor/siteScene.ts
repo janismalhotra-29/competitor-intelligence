@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { createFloor, createStudio, cssColor } from '@/components/insights/studio';
+import { createFloor, createStudio, cssColor, loadPage } from '@/components/insights/studio';
 
 const SCREEN = { width: 6.4, height: 3.6, lift: 0.35, frame: 0.12 };
 const TOWER = { width: 0.95, gap: 1.5, tallest: 3.1 };
@@ -100,21 +100,11 @@ export class SiteScene {
     const { width, height, lift, frame } = SCREEN;
     const group = new THREE.Group();
     const picture = new THREE.MeshBasicMaterial({ color: '#d8dae0', transparent: true });
-    const texture = new THREE.TextureLoader().load(url, (loaded) => {
-      // Fills the screen from the top of the page; the rest of a long page is cut off
-      const shape = (loaded.image.width / loaded.image.height) * (height / width);
-      if (shape < 1) {
-        loaded.repeat.y = shape;
-        loaded.offset.y = 1 - shape;
-      } else {
-        loaded.repeat.x = 1 / shape;
-      }
+    const texture = loadPage(url, width / height, this.studio.renderer, (loaded) => {
       picture.map = loaded;
       picture.color.set('#ffffff');
       picture.needsUpdate = true;
     });
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = this.studio.renderer.capabilities.getMaxAnisotropy();
     this.textures.push(texture);
 
     const metal = new THREE.MeshStandardMaterial({ color: '#3a3d47', roughness: 0.25, metalness: 0.7, transparent: true });

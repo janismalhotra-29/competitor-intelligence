@@ -4,6 +4,10 @@
 
 Companies change their prices and pages without telling anyone. This app watches competitors' public web pages every night, shows exactly what changed, and explains why it matters.
 
+## See it in 20 seconds
+
+![The app reads the website of every competitor, shows the old and the new price of each, puts them beside your own, and sends a message](docs/story.gif)
+
 ![Opening screen: a wheel of curved cards around a soft light, with one card in front, and what it means in plain words beside it](docs/opening.png)
 
 ![One opened card, with the numbers of that competitor beside it](docs/card.png)
@@ -20,6 +24,7 @@ Companies change their prices and pages without telling anyone. This app watches
 
 ## What it does
 
+- **Plays a 20-second 3D story by itself**: every competitor comes forward and shows what it changed, for someone who has never seen the app. A link that ends in `#story` starts with it.
 - **Checks each page every night**, and saves its text, its prices and a screenshot.
 - **Shows what changed**: the exact words, the exact pixels, and a before and after slider.
 - **Explains the change** in simple words and says how big it is, using OpenAI.

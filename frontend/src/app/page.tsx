@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from '@xenon-kit/web';
 import { AlertSettings } from '@/components/alerts/AlertSettings';
 import { AlertsMenu } from '@/components/alerts/AlertsMenu';
@@ -16,6 +16,7 @@ import { AddCompetitor } from '@/components/overview/AddCompetitor';
 import { OverviewView } from '@/components/overview/OverviewView';
 import { CommandMenu } from '@/components/shell/CommandMenu';
 import { TopBar } from '@/components/shell/TopBar';
+import { StoryPlayer } from '@/components/story/StoryPlayer';
 import { Dialog } from '@/components/ui/Dialog';
 import { useAlerts } from '@/hooks/useAlerts';
 import { useCompetitors, type CheckResult } from '@/hooks/useCompetitors';
@@ -23,7 +24,8 @@ import { useOwnCompany } from '@/hooks/useOwnCompany';
 import { useView } from '@/hooks/useView';
 import { domainOf, plural } from '@/lib/format';
 import { competitorColors } from '@/lib/insights';
-import { openedAtStart } from '@/lib/greeting';
+import { openedAtStart, rememberStory, storyAtStart, storyStartsItself } from '@/lib/greeting';
+import { storyOf } from '@/lib/story';
 import type { Competitor } from '@/types';
 
 function announce(domain: string, result: CheckResult) {
@@ -56,6 +58,7 @@ export default function Home() {
   // Undecided until the opening screen was closed, or asked for
   const [introOpen, setIntroOpen] = useState<boolean | null>(null);
   const [introLeaving, setIntroLeaving] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(storyAtStart);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,6 +77,12 @@ export default function Home() {
 
   const { competitors } = queries;
   const { company } = ownQueries;
+
+  const { ready, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;
+  const story = useMemo(
+    () => (ready ? storyOf({ competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap, company }) : null),
+    [ready, competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap, company],
+  );
 
   const openChange = (competitorId: string, changeId: string) => {
     setOpenCompetitorId(competitorId);
@@ -121,6 +130,7 @@ export default function Home() {
   const shown = route.view === 'competitor' ? competitors.find((c) => c.id === route.competitorId) : undefined;
   const isEmpty = competitors.length === 0;
   const greeting = !queries.loading && !isEmpty && (introOpen ?? openedAtStart);
+  const watching = storyOpen && story !== null;
 
   return (
     <>
@@ -173,7 +183,7 @@ export default function Home() {
         ) : (
           <>
             {/* Waits behind the opening screen, so that only one 3D picture is drawn at a time */}
-            {route.view === 'overview' && (!greeting || introLeaving) && (
+            {route.view === 'overview' && !watching && (!greeting || introLeaving) && (
               <OverviewView
                 queries={queries}
                 collectingMap={mutations.collectingMap}
@@ -228,16 +238,43 @@ export default function Home() {
         )}
       </main>
 
-      {greeting && queries.ready && (
+      {greeting && queries.ready && !watching && (
         <Intro
           competitors={competitors}
           snapshotsMap={queries.snapshotsMap}
           changesMap={queries.changesMap}
           pricingMap={queries.pricingMap}
           priceHistoryMap={queries.priceHistoryMap}
+          story={
+            story
+              ? {
+                  seconds: story.seconds,
+                  startsItself: introOpen === null && storyStartsItself(),
+                  onWatch: () => {
+                    rememberStory();
+                    setStoryOpen(true);
+                  },
+                }
+              : undefined
+          }
           onLeave={() => setIntroLeaving(true)}
           onClose={() => {
             setIntroLeaving(false);
+            setIntroOpen(false);
+          }}
+        />
+      )}
+      {watching && (
+        <StoryPlayer
+          story={story}
+          onOpenCompetitor={(id) => {
+            navigate(`competitor-${id}`);
+            setStoryOpen(false);
+            setIntroOpen(false);
+          }}
+          onClose={() => {
+            navigate('overview');
+            setStoryOpen(false);
             setIntroOpen(false);
           }}
         />

@@ -62,3 +62,20 @@ function fadingDisc(): THREE.Texture {
   g.fillRect(0, 0, 256, 256);
   return new THREE.CanvasTexture(canvas);
 }
+
+/** Loads the picture of a website so that it fills a screen from the top; the rest of a long page is cut off. */
+export function loadPage(url: string, screenRatio: number, renderer: THREE.WebGLRenderer, onLoad: (texture: THREE.Texture) => void): THREE.Texture {
+  const texture = new THREE.TextureLoader().load(url, (loaded) => {
+    const shape = loaded.image.width / loaded.image.height / screenRatio;
+    if (shape < 1) {
+      loaded.repeat.y = shape;
+      loaded.offset.y = 1 - shape;
+    } else {
+      loaded.repeat.x = 1 / shape;
+    }
+    onLoad(loaded);
+  });
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return texture;
+}

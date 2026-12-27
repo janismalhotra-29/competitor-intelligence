@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Pause, Play, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, Pause, Play, PlayCircle, X } from '@phosphor-icons/react';
 import { Sparkbars } from '@/components/insights/Sparkbars';
 import { competitorHref } from '@/hooks/useView';
 import { describeChange, plural, timeAgo } from '@/lib/format';
@@ -12,6 +12,7 @@ import { toCards, toRows } from './cards';
 import type { WheelScene } from './wheelScene';
 
 const LEAVE_MS = 700;
+const STORY_STARTS_MS = 4000;
 
 interface IntroProps {
   competitors: Competitor[];
@@ -19,6 +20,8 @@ interface IntroProps {
   changesMap: Record<string, Change[]>;
   pricingMap: Record<string, PricingPlan[]>;
   priceHistoryMap: Record<string, PriceRecord[]>;
+  /** Left out as long as there is nothing to tell */
+  story?: { seconds: number; /** Plays after a few seconds, unless someone touches the wheel first */ startsItself: boolean; onWatch: () => void };
   /** The closing animation starts */
   onLeave: () => void;
   onClose: () => void;
@@ -27,7 +30,7 @@ interface IntroProps {
 const prefersCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The opening screen: everything found about the competitors, on a wheel of cards around you. */
-export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap, onLeave, onClose }: IntroProps) {
+export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap, story, onLeave, onClose }: IntroProps) {
   const [now] = useState(() => Date.now());
   // Set once: the lists refresh in the background, and the cards should not change while being watched
   const [rows] = useState(() => toRows({ competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap }, now));
@@ -37,6 +40,7 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, price
   const [paused, setPaused] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [flat, setFlat] = useState(cards.length === 0);
+  const [ready, setReady] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<WheelScene | null>(null);
@@ -74,6 +78,7 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, price
         },
         onTouch: () => setPaused(true),
       });
+      setReady(true);
     };
     // Without 3D the list says the same
     start().catch(() => active && setFlat(true));
@@ -85,6 +90,17 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, price
   }, [cards]);
 
   useEffect(() => scene.current?.setPaused(paused), [paused]);
+
+  const isWaiting = !!story?.startsItself && ready && !paused && !leaving && view === 'wheel' && !prefersCalm();
+  const watch = useRef(() => {});
+  useEffect(() => {
+    watch.current = () => story?.onWatch();
+  });
+  useEffect(() => {
+    if (!isWaiting) return;
+    const timer = setTimeout(() => watch.current(), STORY_STARTS_MS);
+    return () => clearTimeout(timer);
+  }, [isWaiting]);
 
   const leave = () => {
     if (leaving) return;
@@ -148,8 +164,14 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, price
               : 'Your competitors changed nothing this week'}
           </h1>
           <p>We check their websites every night and tell you what is new.</p>
+          {story && (
+            <button type="button" className={`btn btn-primary intro-watch${isWaiting ? ' is-waiting' : ''}`} style={{ '--wait': `${STORY_STARTS_MS}ms` } as React.CSSProperties} onClick={story.onWatch}>
+              <PlayCircle size={26} weight="fill" />
+              {isWaiting ? 'The story starts by itself' : `Watch the ${Math.round(story.seconds)}-second story`}
+            </button>
+          )}
         </div>
-        <button type="button" className="btn btn-primary" onClick={leave}>
+        <button type="button" className={`btn${story ? '' : ' btn-primary'}`} onClick={leave}>
           Go to dashboard
         </button>
       </header>

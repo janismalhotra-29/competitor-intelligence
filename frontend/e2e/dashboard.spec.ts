@@ -36,6 +36,48 @@ test('the opening screen: turn the wheel, open a card, show the list, go to the 
   await expect(intro).toBeHidden();
 });
 
+test('the story starts by itself, shows every competitor, and leads to the dashboard', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('/');
+  const story = page.getByRole('dialog', { name: 'What your competitors did' });
+  await expect(story.locator('canvas')).toBeVisible({ timeout: 40_000 });
+  const heading = story.getByRole('heading');
+  await expect(heading).toHaveText('Every night, we open the websites of your 5 competitors.');
+
+  await story.getByRole('button', { name: /^Step 2/ }).click();
+  await expect(heading).toHaveText('northbeam.example raised its price.');
+  for (const next of ['kaam.example raised', 'pactly.example raised', 'loomstead.example lowered', 'ridgeline.example lowered', '3 cost less than you, and 2 cost more.', 'You get a message']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(heading).toContainText(next);
+  }
+  await expect(story.getByText('and 4 more messages')).toBeVisible();
+  // Plays to the end by itself; slowly here, as there is no graphics card
+  await story.getByRole('button', { name: 'Go to dashboard' }).click({ timeout: 60_000 });
+  await expect(story).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Who is raising prices?' })).toBeVisible();
+});
+
+test('the story waits for whoever looks at the wheel first', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'The story starts by itself' })).toBeVisible({ timeout: 40_000 });
+  await page.getByRole('button', { name: 'Stop it turning' }).click();
+  await page.waitForTimeout(5000);
+  await page.getByRole('button', { name: 'Watch the 20-second story' }).click();
+  await expect(page.getByRole('dialog', { name: 'What your competitors did' })).toBeVisible();
+});
+
+test('a link can start with the story, also without 3D', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto('/#story');
+  const story = page.getByRole('dialog', { name: 'What your competitors did' });
+  await expect(story.getByRole('img')).toBeVisible();
+  for (let step = 0; step < 8; step++) await story.getByRole('button', { name: 'Next' }).click();
+  await story.getByRole('button', { name: 'Open northbeam.example' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'northbeam.example' })).toBeVisible();
+});
+
 test('without 3D, the opening screen shows the list straight away', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
