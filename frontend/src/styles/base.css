@@ -1,0 +1,103 @@
+/* How plain elements look before any class is added */
+@layer base {
+  body,
+  body button,
+  body input,
+  body select {
+    font-family: 'Archivo Variable', system-ui, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    /* Bands that run to the edge of the screen must not make the page scroll sideways */
+    overflow-x: clip;
+    background: var(--page);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-weight: 720;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: clamp(1.875rem, 1.4rem + 1.7vw, 2.875rem);
+    font-weight: 780;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+  }
+
+  h2 {
+    font-size: 1.625rem;
+    line-height: 1.25;
+    letter-spacing: -0.008em;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  b {
+    font-weight: 720;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  select,
+  input[type='checkbox'] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  input[type='text'],
+  input[type='url'],
+  input[type='search'],
+  select {
+    height: 2.75rem;
+    min-width: 0;
+    padding: 0 0.875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  input[type='checkbox'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--btn);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+
+  code {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: var(--line);
+    font-size: 0.9em;
+  }
+}

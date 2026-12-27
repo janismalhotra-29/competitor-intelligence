@@ -1,0 +1,124 @@
+/* Two versions of a page, compared */
+@layer components {
+  /* Diff */
+  .diff-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .diff-summary p {
+    flex: 1 1 24rem;
+    max-width: 70ch;
+    font-size: 1.0625rem;
+  }
+
+  .diff {
+    margin-top: 1.25rem;
+    border: 1px solid var(--line);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .diff del,
+  .diff ins,
+  .diff-same {
+    display: block;
+    padding: 0.5rem 1rem 0.5rem 2.25rem;
+    text-decoration: none;
+  }
+
+  .diff del,
+  .diff ins {
+    position: relative;
+  }
+
+  .diff del::before,
+  .diff ins::before {
+    position: absolute;
+    left: 1rem;
+    font-weight: 650;
+  }
+
+  .diff del {
+    background: var(--removed);
+    color: var(--removed-ink);
+  }
+
+  .diff del::before {
+    content: '−';
+  }
+
+  .diff ins {
+    background: var(--added);
+    color: var(--added-ink);
+  }
+
+  .diff ins::before {
+    content: '+';
+  }
+
+  .diff-same {
+    color: var(--muted);
+  }
+
+  .diff-more {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 1rem 0.5rem 2.25rem;
+    border-block: 1px solid var(--line);
+    background: var(--page);
+    color: var(--muted);
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+
+  .diff-more:first-child {
+    border-top: 0;
+  }
+
+  .diff-more:last-child {
+    border-bottom: 0;
+  }
+
+  .diff-more:hover {
+    color: var(--ink);
+  }
+
+  .diff-more:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .shots {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.25rem;
+  }
+
+  .shots-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+  }
+
+  .shots-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+  }
+
+  .shots-side img,
+  .shot {
+    width: 100%;
+    border: 1px solid var(--line);
+  }
+
+  .shots-side figcaption {
+    margin-bottom: 0.375rem;
+  }
+}

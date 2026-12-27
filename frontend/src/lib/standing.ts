@@ -2,7 +2,7 @@ import { domainOf, plural } from './format';
 import { entryPrice, formatMoney, parsePrice, type Money } from './insights';
 import type { BattlecardPayload, Competitor, OwnCompany, PricingPlan } from '@/types';
 
-export type PriceRow = { id: string; name: string; money: Money; isOwn: boolean };
+type PriceRow = { id: string; name: string; money: Money; isOwn: boolean };
 export type Standing = {
   /** Everyone whose price can be compared with yours, the cheapest first */
   rows: PriceRow[];

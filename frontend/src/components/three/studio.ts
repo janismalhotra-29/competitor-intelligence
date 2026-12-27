@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 /** The renderer, light and floor that the 3D models share. Throws when the browser has no WebGL. */
@@ -78,4 +79,50 @@ export function loadPage(url: string, screenRatio: number, renderer: THREE.WebGL
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return texture;
+}
+
+/** Makes the picture as large as its element. False while the element has no size yet. */
+export function fitToHost(host: HTMLElement, renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): boolean {
+  const { clientWidth: width, clientHeight: height } = host;
+  if (!width || !height) return false;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(width, height);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  return true;
+}
+
+/** Puts an HTML label right above a point of the scene. */
+export function placeLabel(label: HTMLElement, point: THREE.Vector3, camera: THREE.Camera, host: HTMLElement) {
+  const { x, y } = point.clone().project(camera);
+  const left = ((x + 1) / 2) * host.clientWidth - label.offsetWidth / 2;
+  const top = ((1 - y) / 2) * host.clientHeight - label.offsetHeight;
+  // Whole pixels, or the text turns blurry
+  label.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+}
+
+/** Frees the memory on the graphics card, which the browser does not do by itself. */
+export function disposeMeshes(root: THREE.Object3D) {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    object.geometry.dispose();
+    for (const material of [object.material].flat()) {
+      material.alphaMap?.dispose();
+      material.dispose();
+    }
+  });
+}
+
+/** The screen that a website is shown on, standing upright on the floor */
+export const SCREEN = { width: 6.4, height: 3.6, frame: 0.12 };
+
+/** A website on a screen with a metal frame. Its lower edge is `lift` above the floor. */
+export function createScreen(picture: THREE.Material, metal: THREE.Material, lift: number): { panel: THREE.Mesh; screen: THREE.Mesh } {
+  const { width, height, frame } = SCREEN;
+  const panel = new THREE.Mesh(new RoundedBoxGeometry(width + frame * 2, height + frame * 2, 0.16, 4, 0.07), metal);
+  panel.castShadow = true;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(width, height), picture);
+  screen.position.z = 0.085;
+  for (const mesh of [panel, screen]) mesh.position.y = lift + height / 2 + frame;
+  return { panel, screen };
 }

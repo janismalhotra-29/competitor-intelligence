@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Pause, Play, PlayCircle, X } from '@phosphor-icons/react';
-import { Sparkbars } from '@/components/insights/Sparkbars';
-import { competitorHref } from '@/hooks/useView';
-import { describeChange, plural, timeAgo } from '@/lib/format';
-import { WEEK_MS, changesBetween, formatMoney } from '@/lib/insights';
+import { ArrowLeft, ArrowRight, Pause, Play, PlayCircle } from '@phosphor-icons/react';
+import { plural } from '@/lib/format';
+import { WEEK_MS, changesBetween } from '@/lib/insights';
 import type { Change, Competitor, PriceRecord, PricingPlan, Snapshot } from '@/types';
-import { CountUp } from './CountUp';
+import { CardDetail } from './CardDetail';
+import { RowList } from './RowList';
 import { toCards, toRows } from './cards';
 import type { WheelScene } from './wheelScene';
 
@@ -189,64 +188,9 @@ export function Intro({ competitors, snapshotsMap, changesMap, pricingMap, price
         </div>
       )}
 
-      {view === 'detail' && card && (
-        <section className="detail" key={card.key} aria-label={card.row.domain}>
-          <h2 style={{ '--own': card.row.color, '--letters': card.row.domain.length } as React.CSSProperties}>{card.row.domain}</h2>
-          <p className="detail-says">{card.caption}</p>
-          {card.kind === 'change' && card.row.latest && <p>{describeChange(card.row.latest)}</p>}
-          <dl>
-            <div>
-              <dd>
-                <CountUp value={card.row.count} />
-              </dd>
-              <dt>{card.row.count === 1 ? 'change' : 'changes'} in 30 days</dt>
-            </div>
-            <div>
-              <dd>{card.row.price ? <b>{formatMoney(card.row.price)}</b> : <b>None</b>}</dd>
-              <dt>{card.row.price ? 'a month to start' : 'price found yet'}</dt>
-            </div>
-            <div>
-              <dd>
-                <CountUp value={card.row.checks} />
-              </dd>
-              <dt>{card.row.checks === 1 ? 'check' : 'checks'} so far</dt>
-            </div>
-          </dl>
-          <Sparkbars changes={card.row.changes} color={card.row.color} now={now} />
-          <div className="detail-actions">
-            <a className="btn btn-primary" href={competitorHref(card.row.id)} onClick={onClose}>
-              See everything about it
-            </a>
-            <button type="button" className="btn" onClick={back}>
-              <X size={18} />
-              Back to the wheel
-            </button>
-          </div>
-        </section>
-      )}
+      {view === 'detail' && card && <CardDetail key={card.key} card={card} now={now} onOpen={onClose} onBack={back} />}
 
-      {showsList && (
-        <ul className="pop-list">
-          {rows.map((row, i) => (
-            <li key={row.id} style={{ '--own': row.color, '--order': i } as React.CSSProperties}>
-              <a className="pop-card" href={competitorHref(row.id)} onClick={onClose}>
-                <span className="pop-name">
-                  <b>{row.domain}</b>
-                  <span>{row.news ? row.news.did : 'no changes yet'}</span>
-                </span>
-                <span className="pop-latest">
-                  {row.latest ? `${describeChange(row.latest)} (${timeAgo(row.latest.detectedAt)})` : 'Nothing has changed so far.'}
-                </span>
-                <Sparkbars changes={row.changes} color={row.color} now={now} />
-                <span className="pop-price">
-                  <b>{row.price ? formatMoney(row.price) : 'No price'}</b>
-                  <span>{row.price ? 'a month' : 'saved yet'}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      {showsList && <RowList rows={rows} now={now} onOpen={onClose} />}
 
       {!flat && (
         <div className="intro-actions">

@@ -41,6 +41,12 @@ describe('storyOf', () => {
     expect(storyOf(data(''))!.chapters.at(-2)!.title).toBe('Now you see all prices side by side.');
   });
 
+  it('leaves nobody out, however many there are', () => {
+    const many = Array.from({ length: 12 }, (_, i) => company(`c${i}`));
+    const snapshotsMap = Object.fromEntries(many.map(({ id }) => [id, [snapshot(id)]]));
+    expect(storyOf({ ...data(), competitors: many, snapshotsMap })!.parts).toHaveLength(12);
+  });
+
   it('leaves out the prices when there are none, and needs at least one picture', () => {
     const story = storyOf({ ...data(), pricingMap: {}, priceHistoryMap: {} })!;
     expect(story.towers).toEqual([]);

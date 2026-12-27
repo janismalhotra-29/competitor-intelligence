@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fitToHost } from '@/components/three/studio';
 
 const CARD = { width: 2.05, height: 1.4 };
 const RADIUS = 3.55;
@@ -19,7 +20,7 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => clamp01(x) ** 2 * (3 - 2 * clamp01(x));
 const easeOut = (x: number, power = 4) => 1 - (1 - clamp01(x)) ** power;
 /** From one card to another by the shortest way around */
-export const shortest = (offset: number, count: number) => offset - count * Math.round(offset / count);
+const shortest = (offset: number, count: number) => offset - count * Math.round(offset / count);
 
 const VERTEX = /* glsl */ `
   uniform float bend;
@@ -246,13 +247,7 @@ export class WheelScene {
   }
 
   private resize() {
-    const { clientWidth: width, clientHeight: height } = this.host;
-    if (!width || !height) return;
-    // Changes when the window moves to another screen or the page is zoomed
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(width, height);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    if (!fitToHost(this.host, this.renderer, this.camera)) return;
     this.wide = this.camera.aspect > 1.1;
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     this.distance = Math.max((RADIUS + 1.3) / half, (RADIUS + 1.6) / (half * this.camera.aspect));

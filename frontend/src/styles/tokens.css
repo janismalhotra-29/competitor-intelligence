@@ -1,0 +1,113 @@
+/*
+ * Silver and hot pink. The page and all competitors wear metals, from graphite to champagne.
+ * Pink is you: your tower, your price, your column. That way you find yourself at once.
+ */
+:root {
+  --page: #e4e5ea;
+  --paper: #f9f9fb;
+  --ink: #23252d;
+  --muted: #50535f;
+  --line: #cfd1d9;
+  --line-strong: #8f93a1;
+  --marker: #23252d;
+  --marker-soft: #d5d7de;
+  --on-marker: #ffffff;
+  --removed: #d9dbe2;
+  --removed-ink: #3f424d;
+  --added: #ffdbe9;
+  --added-ink: #8f0043;
+  --danger: #8a4b00;
+  --btn: #23252d;
+  --on-btn: #ffffff;
+  --you: #e6006a;
+  --on-you: #ffffff;
+  --c1: #282a32;
+  --c2: #979aa6;
+  --c3: #7b5844;
+  --c4: #c0a184;
+  --c5: #8d6a84;
+  --c6: #62646f;
+  --c7: #b4b0a4;
+  --c8: #4d4046;
+  --glow-a: rgb(255 40 130 / 0.16);
+  --glow-b: rgb(255 255 255 / 0.85);
+  --shadow: 0 14px 34px rgb(35 37 45 / 0.2);
+  --display: 'Archivo Variable', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+/* `.tone` is graphite in the light theme too: the opening screen and the top bar */
+:root[data-theme='dark'],
+.tone {
+  --page: #272932;
+  --paper: #383b46;
+  --ink: #ffffff;
+  --muted: #d9dbe3;
+  --line: #474a56;
+  --line-strong: #8d92a2;
+  --marker: #ff74ab;
+  --marker-soft: #54384a;
+  --on-marker: #23252d;
+  --removed: #454853;
+  --removed-ink: #dfe1e8;
+  --added: #6a2745;
+  --added-ink: #ffdbe9;
+  --danger: #ffc06b;
+  --btn: #ff74ab;
+  --on-btn: #23252d;
+  --you: #ff4f95;
+  --on-you: #23252d;
+  --c1: #e2e4ea;
+  --c2: #9a9eac;
+  --c3: #bd8b6d;
+  --c4: #e3c9ae;
+  --c5: #b893ae;
+  --c6: #7f8391;
+  --c7: #c9c4b4;
+  --c8: #a18f97;
+  --glow-a: rgb(255 79 149 / 0.2);
+  --glow-b: rgb(190 196 215 / 0.16);
+  --shadow: 0 14px 40px rgb(10 11 15 / 0.45);
+  color-scheme: dark;
+}
+
+.tone {
+  background: var(--page);
+  color: var(--ink);
+}
+
+/* The wheel turns around a pink light in a silver room */
+.tone.intro {
+  --night: #5a5f70;
+  --lamp: #ffd3e4;
+  --sun: 66% 105% at 70% 50%;
+  background: radial-gradient(var(--sun), #f6e4ec, #dfb3c7 15%, #aaa2b0 36%, #6d7080 60%, #3b3e4a 86%, #272932);
+}
+
+@media (max-width: 48rem) {
+  .tone.intro {
+    --sun: 100% 42% at 50% 47%;
+  }
+}
+
+/* Xenon supplies the command menu and toasts; give them the same palette */
+:root[data-x-theme][data-x-theme][data-x-theme] {
+  --x-font-family: 'Archivo Variable', system-ui, sans-serif;
+  --x-bg: var(--page);
+  --x-surface: var(--paper);
+  --x-surface-1: var(--paper); /* used by its toasts, but never defined */
+  --x-surface-2: var(--page);
+  --x-text: var(--ink);
+  --x-text-muted: var(--muted);
+  --x-border: var(--line);
+  --x-border-active: var(--line-strong);
+  --x-accent: var(--ink);
+  --x-on-accent: var(--paper);
+  --x-glass-regular-bg: var(--paper);
+  --x-glass-clear-bg: var(--paper);
+}
+
+/* Outside a layer because Xenon's own body rule is, and would otherwise win */
+html body {
+  font-weight: 450;
+}

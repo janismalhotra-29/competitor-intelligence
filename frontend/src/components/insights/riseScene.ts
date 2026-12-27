@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { createFloor, createStudio, cssColor } from './studio';
+import { createFloor, createStudio, cssColor, fitToHost } from '@/components/three/studio';
 import { RISE_WEEKS, firstOf, showValue, type Rise } from '@/lib/rise';
 
 const TALLEST = 4.4;
@@ -249,13 +249,7 @@ export class RiseScene {
   }
 
   private resize() {
-    const { clientWidth: width, clientHeight: height } = this.host;
-    if (!width || !height) return;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(width, height);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.render();
+    if (fitToHost(this.host, this.renderer, this.camera)) this.render();
   }
 
   private readonly step = (now: number) => {

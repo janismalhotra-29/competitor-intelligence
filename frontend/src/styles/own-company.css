@@ -1,0 +1,112 @@
+/* Your own company among the competitors */
+@layer components {
+  .own-form {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .own-form input {
+    width: 100%;
+  }
+
+  .stand {
+    margin-bottom: 4.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .stand-head,
+  .stand-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+  }
+
+  .stand-verdict {
+    max-width: 48ch;
+    margin-top: 0.5rem;
+    font-size: 1.25rem;
+  }
+
+  .stand-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 2rem 3rem;
+    margin-block: 1.75rem 1rem;
+  }
+
+  .stand-prices li {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr) 4.5rem 8.5rem;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  .stand-prices a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .stand-prices b {
+    font-family: var(--display);
+    font-size: 1.125rem;
+    text-align: right;
+  }
+
+  .stand-prices .is-own,
+  .compare .is-own {
+    background: color-mix(in oklab, var(--you) 10%, var(--paper));
+  }
+
+  .compare .is-own,
+  .compare .is-own + * {
+    padding-left: 0.75rem;
+  }
+
+  .stand-prices .is-own {
+    font-weight: 650;
+  }
+
+  .stand-track {
+    height: 0.5rem;
+  }
+
+  .stand-track span {
+    display: block;
+    height: 100%;
+  }
+
+  .stand-missing {
+    margin-block: 0.75rem;
+  }
+
+  .stand-missing li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  @media (max-width: 48rem) {
+    .stand-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stand-prices li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 1rem;
+    }
+
+    .stand-track,
+    .stand-prices .muted {
+      grid-column: 1 / -1;
+      order: 1;
+    }
+  }
+}

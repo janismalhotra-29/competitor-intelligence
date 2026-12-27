@@ -106,7 +106,6 @@ export function SiteStage({ competitor, color, snapshots, changes, plans, histor
       </div>
 
       {drawn === 'unsupported' ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img className="site-flat" src={API_URL + version.image} alt={`The website ${domainOf(competitor.url)}`} />
       ) : (
         <div className="site-canvas" ref={host}>

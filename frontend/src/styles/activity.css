@@ -1,0 +1,222 @@
+/* One column per day; the height shows how big the change was */
+@layer components {
+  .activity {
+    --name: 12rem;
+
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .activity-single {
+    --name: 0rem;
+  }
+
+  .activity-row,
+  .activity-axis {
+    display: grid;
+    grid-template-columns: var(--name) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .activity-row {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .activity-single .activity-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .activity-name {
+    align-self: center;
+    overflow: hidden;
+    padding-right: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .activity-name:hover,
+  .day-who a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .activity-days {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+  }
+
+  .day-cell {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 3.5rem;
+  }
+
+  .day-cell:hover {
+    background: var(--page);
+  }
+
+  button.day-cell:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .day-cell::after {
+    position: absolute;
+    bottom: calc(100% + 0.25rem);
+    left: 50%;
+    z-index: 10;
+    display: none;
+    padding: 0.25rem 0.625rem;
+    border-radius: 4px;
+    background: var(--btn);
+    color: var(--on-btn);
+    content: attr(data-tip);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  .day-cell:hover::after,
+  .day-cell:focus-visible::after {
+    display: block;
+  }
+
+  .day-cell:nth-child(n + 25)::after {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+
+  .day-cell:nth-child(-n + 4)::after {
+    left: 0;
+    transform: none;
+  }
+
+  .bar {
+    display: inline-block;
+    width: min(1rem, 70%);
+    height: 2px;
+    background: var(--line);
+  }
+
+  .bar-same {
+    height: 0.375rem;
+    background: color-mix(in srgb, var(--line-strong) 65%, var(--paper));
+  }
+
+  .bar-failed {
+    height: 0.5rem;
+    border: 1px dashed var(--danger);
+    background: none;
+  }
+
+  .bar-low,
+  .bar-medium,
+  .bar-high {
+    border: 1px solid var(--ink);
+    border-bottom: 0;
+    border-radius: 2px 3px 0 0;
+  }
+
+  .bar-low {
+    height: 1.25rem;
+    background: var(--paper);
+  }
+
+  .bar-medium {
+    height: 2rem;
+    background: color-mix(in srgb, var(--marker) 45%, var(--paper));
+  }
+
+  .bar-high {
+    height: 3rem;
+    background: var(--marker);
+  }
+
+  .activity-axis {
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    margin: 0.375rem 0 1.25rem var(--name);
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .activity-axis span {
+    display: flex;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .activity-axis span:last-child {
+    justify-content: flex-end;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+  }
+
+  .legend .bar {
+    width: 0.75rem;
+    height: 0.875rem;
+    border-bottom-width: 1px;
+    border-bottom-style: inherit;
+    border-radius: 1px;
+  }
+
+  .legend .bar-same {
+    height: 0.375rem;
+  }
+
+  .legend .bar-low,
+  .legend .bar-medium,
+  .legend .bar-high {
+    border-bottom: 1px solid var(--ink);
+  }
+
+  @media (max-width: 48rem) {
+    .activity {
+      --name: 0rem;
+
+      padding-block: 1rem;
+    }
+
+    .activity-row {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 0.75rem;
+    }
+
+    .activity-name {
+      justify-self: start;
+    }
+
+    /* Two weeks fit comfortably on a phone */
+    .activity-days,
+    .activity-axis {
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+    }
+
+    .activity-days > :nth-child(-n + 16),
+    .activity-axis > :nth-child(-n + 16) {
+      display: none;
+    }
+
+    .day-cell:nth-child(-n + 20)::after {
+      left: 0;
+      transform: none;
+    }
+  }
+}

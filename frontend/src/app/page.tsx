@@ -19,53 +19,34 @@ import { TopBar } from '@/components/shell/TopBar';
 import { StoryPlayer } from '@/components/story/StoryPlayer';
 import { Dialog } from '@/components/ui/Dialog';
 import { useAlerts } from '@/hooks/useAlerts';
-import { useCompetitors, type CheckResult } from '@/hooks/useCompetitors';
+import { useChangeDiff } from '@/hooks/useChangeDiff';
+import { useChecks } from '@/hooks/useChecks';
+import { useCompetitors } from '@/hooks/useCompetitors';
+import { useOpening } from '@/hooks/useOpening';
 import { useOwnCompany } from '@/hooks/useOwnCompany';
 import { useView } from '@/hooks/useView';
-import { domainOf, plural } from '@/lib/format';
+import { fetchExecutiveReport } from '@/lib/api';
+import { domainOf, downloadMarkdown, errorMessage } from '@/lib/format';
 import { competitorColors } from '@/lib/insights';
-import { openedAtStart, rememberStory, storyAtStart, storyStartsItself } from '@/lib/greeting';
 import { storyOf } from '@/lib/story';
 import type { Competitor } from '@/types';
 
-function announce(domain: string, result: CheckResult) {
-  switch (result.outcome) {
-    case 'changed':
-      return toast.success(`${domain} changed`, { description: 'Open it to see what is different.' });
-    case 'same':
-      return toast.info(`No change on ${domain}`);
-    case 'first':
-      return toast.success(`First snapshot of ${domain} saved`, { description: 'Later checks are compared with it.' });
-    case 'pending':
-      return toast.info(`${domain} was checked`, { description: 'The comparison is still running and will appear soon.' });
-    case 'failed':
-      return toast.error(`Couldn't check ${domain}`, { description: result.reason });
-  }
-}
-
 export default function Home() {
   const { queries, mutations, setError } = useCompetitors();
-  const { queries: alertQueries, mutations: alertMutations } = useAlerts();
+  const { queries: alertQueries, mutations: alertMutations, loadAlerts } = useAlerts();
   const { queries: ownQueries, mutations: ownMutations } = useOwnCompany();
   const [route, navigate] = useView();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [wordsOpen, setWordsOpen] = useState(false);
-  const [ownOpen, setOwnOpen] = useState(false);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [openCompetitorId, setOpenCompetitorId] = useState('');
-  // Undecided until the opening screen was closed, or asked for
-  const [introOpen, setIntroOpen] = useState<boolean | null>(null);
-  const [introLeaving, setIntroLeaving] = useState(false);
-  const [storyOpen, setStoryOpen] = useState(storyAtStart);
+  const [dialog, setDialog] = useState<'settings' | 'add' | 'words' | 'own' | null>(null);
+  const closeDialog = () => setDialog(null);
+  const opening = useOpening();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ctrl K is handled by CommandMenu itself
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'i') return;
       e.preventDefault();
-      setSettingsOpen((open) => !open);
+      setDialog((open) => (open === 'settings' ? null : 'settings'));
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -75,48 +56,34 @@ export default function Home() {
     window.scrollTo(0, 0);
   }, [route]);
 
-  const { competitors } = queries;
+  const { competitors, ready, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;
   const { company } = ownQueries;
+  const { check, checkAll, progress } = useChecks(competitors, mutations.checkMutation, () => void loadAlerts());
+  const { opened, open, close } = useChangeDiff(setError);
+  const openChange = (competitorId: string, changeId: string) => void open(competitorId, changeId);
 
-  const { ready, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;
   const story = useMemo(
     () => (ready ? storyOf({ competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap, company }) : null),
     [ready, competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap, company],
   );
-
-  const openChange = (competitorId: string, changeId: string) => {
-    setOpenCompetitorId(competitorId);
-    void queries.loadChangeDiff(competitorId, changeId);
-  };
-
-  const check = async (competitor: Competitor) => {
-    const result = await mutations.checkMutation(competitor.id);
-    announce(domainOf(competitor.url), result);
-    if (result.outcome === 'changed') void alertQueries.loadAlerts();
-  };
 
   const checkById = (id: string) => {
     const competitor = competitors.find((c) => c.id === id);
     if (competitor) void check(competitor);
   };
 
-  const checkAll = async () => {
-    const found = { changed: 0, failed: 0 };
-    // One at a time, to go easy on the sites and on this computer
-    for (const [done, competitor] of competitors.entries()) {
-      setProgress({ done, total: competitors.length });
-      const { outcome } = await mutations.checkMutation(competitor.id);
-      if (outcome === 'changed' || outcome === 'failed') found[outcome]++;
+  const downloadReport = async ({ id, url }: Competitor) => {
+    try {
+      const { reportMarkdown } = await fetchExecutiveReport(id);
+      downloadMarkdown(`intelligence_report_${domainOf(url)}.md`, reportMarkdown);
+    } catch (err: unknown) {
+      setError(errorMessage(err));
     }
-    setProgress(null);
-    const title = found.changed > 0 ? `${plural(found.changed, 'competitor')} changed` : 'No changes found';
-    if (found.failed > 0) toast.warning(title, { description: `${plural(found.failed, 'check')} failed.` });
-    else toast.success(title);
   };
 
   const add = async (url: string) => {
     const competitor = await mutations.addCompetitorMutation(url);
-    setAddOpen(false);
+    closeDialog();
     toast.info(`Added ${domainOf(url)}`, { description: 'Saving its first snapshot…' });
     void check(competitor);
   };
@@ -126,25 +93,24 @@ export default function Home() {
     await mutations.deleteCompetitorMutation(id);
   };
 
-  const openCompetitor = competitors.find((c) => c.id === openCompetitorId);
   const shown = route.view === 'competitor' ? competitors.find((c) => c.id === route.competitorId) : undefined;
   const isEmpty = competitors.length === 0;
-  const greeting = !queries.loading && !isEmpty && (introOpen ?? openedAtStart);
-  const watching = storyOpen && story !== null;
+  const greeting = !queries.loading && !isEmpty && opening.introOpen;
+  const watching = opening.storyOpen && story !== null;
 
   return (
     <>
       <TopBar
         view={route.view}
         onOpenSearch={() => setSearchOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => setDialog('settings')}
         alertsMenu={
           <AlertsMenu
             alerts={alertQueries.alerts}
             unreadCount={alertQueries.unreadCount}
             onRead={alertMutations.markAsReadMutation}
             onReadAll={alertMutations.markAllAsReadMutation}
-            onOpenWatchWords={() => setWordsOpen(true)}
+            onOpenWatchWords={() => setDialog('words')}
             onOpenChange={openChange}
           />
         }
@@ -166,7 +132,7 @@ export default function Home() {
           </div>
         )}
 
-        {queries.loading || (greeting && !queries.ready) ? (
+        {queries.loading || (greeting && !ready) ? (
           <p className="empty" role="status">
             Loading competitors…
           </p>
@@ -183,7 +149,7 @@ export default function Home() {
         ) : (
           <>
             {/* Waits behind the opening screen, so that only one 3D picture is drawn at a time */}
-            {route.view === 'overview' && !watching && (!greeting || introLeaving) && (
+            {route.view === 'overview' && !watching && (!greeting || opening.leaving) && (
               <OverviewView
                 queries={queries}
                 collectingMap={mutations.collectingMap}
@@ -191,24 +157,24 @@ export default function Home() {
                 company={company}
                 progress={progress}
                 onAdd={add}
-                onOpenAdd={() => setAddOpen(true)}
+                onOpenAdd={() => setDialog('add')}
                 onCheck={checkById}
                 onCheckAll={checkAll}
                 onOpenChange={openChange}
-                onOpenIntro={() => setIntroOpen(true)}
-                onEditCompany={() => setOwnOpen(true)}
+                onOpenIntro={opening.openIntro}
+                onEditCompany={() => setDialog('own')}
               />
             )}
-            {route.view === 'changes' && <ChangesView competitors={competitors} snapshotsMap={queries.snapshotsMap} changesMap={queries.changesMap} onOpen={openChange} onOpenWatchWords={() => setWordsOpen(true)} />}
+            {route.view === 'changes' && <ChangesView competitors={competitors} snapshotsMap={snapshotsMap} changesMap={changesMap} onOpen={openChange} onOpenWatchWords={() => setDialog('words')} />}
             {route.view === 'compare' && (
               <CompareView
                 tracked={competitors}
-                changesMap={queries.changesMap}
-                pricingMap={queries.pricingMap}
-                priceHistoryMap={queries.priceHistoryMap}
+                changesMap={changesMap}
+                pricingMap={pricingMap}
+                priceHistoryMap={priceHistoryMap}
                 company={company}
                 onSaveCompany={ownMutations.saveMutation}
-                onEditCompany={() => setOwnOpen(true)}
+                onEditCompany={() => setDialog('own')}
               />
             )}
             {route.view === 'digest' && <DigestView />}
@@ -217,15 +183,15 @@ export default function Home() {
                 <CompetitorView
                   key={shown.id}
                   competitor={shown}
-                  snapshots={queries.snapshotsMap[shown.id] ?? []}
-                  changes={queries.changesMap[shown.id] ?? []}
-                  plans={queries.pricingMap[shown.id] ?? []}
-                  history={queries.priceHistoryMap[shown.id] ?? []}
+                  snapshots={snapshotsMap[shown.id] ?? []}
+                  changes={changesMap[shown.id] ?? []}
+                  plans={pricingMap[shown.id] ?? []}
+                  history={priceHistoryMap[shown.id] ?? []}
                   color={competitorColors(competitors)[shown.id]}
                   company={company}
                   checking={!!mutations.collectingMap[shown.id]}
                   onCheck={() => void check(shown)}
-                  onDownload={() => void queries.downloadReport(shown.id, shown.url)}
+                  onDownload={() => void downloadReport(shown)}
                   onRemove={() => void remove(shown.id)}
                   onOpenChange={openChange}
                 />
@@ -238,30 +204,16 @@ export default function Home() {
         )}
       </main>
 
-      {greeting && queries.ready && !watching && (
+      {greeting && ready && !watching && (
         <Intro
           competitors={competitors}
-          snapshotsMap={queries.snapshotsMap}
-          changesMap={queries.changesMap}
-          pricingMap={queries.pricingMap}
-          priceHistoryMap={queries.priceHistoryMap}
-          story={
-            story
-              ? {
-                  seconds: story.seconds,
-                  startsItself: introOpen === null && storyStartsItself(),
-                  onWatch: () => {
-                    rememberStory();
-                    setStoryOpen(true);
-                  },
-                }
-              : undefined
-          }
-          onLeave={() => setIntroLeaving(true)}
-          onClose={() => {
-            setIntroLeaving(false);
-            setIntroOpen(false);
-          }}
+          snapshotsMap={snapshotsMap}
+          changesMap={changesMap}
+          pricingMap={pricingMap}
+          priceHistoryMap={priceHistoryMap}
+          story={story ? { seconds: story.seconds, startsItself: opening.storyStartsItself, onWatch: opening.openStory } : undefined}
+          onLeave={opening.startLeaving}
+          onClose={opening.finish}
         />
       )}
       {watching && (
@@ -269,13 +221,11 @@ export default function Home() {
           story={story}
           onOpenCompetitor={(id) => {
             navigate(`competitor-${id}`);
-            setStoryOpen(false);
-            setIntroOpen(false);
+            opening.finish();
           }}
           onClose={() => {
             navigate('overview');
-            setStoryOpen(false);
-            setIntroOpen(false);
+            opening.finish();
           }}
         />
       )}
@@ -284,23 +234,21 @@ export default function Home() {
         onOpenChange={setSearchOpen}
         competitors={competitors}
         onNavigate={navigate}
-        onAdd={() => setAddOpen(true)}
+        onAdd={() => setDialog('add')}
         onCheck={checkById}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onOpenWatchWords={() => setWordsOpen(true)}
-        onEditCompany={() => setOwnOpen(true)}
+        onOpenSettings={() => setDialog('settings')}
+        onOpenWatchWords={() => setDialog('words')}
+        onEditCompany={() => setDialog('own')}
       />
-      {addOpen && (
-        <Dialog title="Add a competitor" description="Paste their homepage or pricing page. The first check runs straight away." onClose={() => setAddOpen(false)}>
+      {dialog === 'add' && (
+        <Dialog title="Add a competitor" description="Paste their homepage or pricing page. The first check runs straight away." onClose={closeDialog}>
           <AddCompetitor onAdd={add} adding={mutations.adding} />
         </Dialog>
       )}
-      {settingsOpen && <AlertSettings onClose={() => setSettingsOpen(false)} />}
-      {wordsOpen && <WatchWords onClose={() => setWordsOpen(false)} />}
-      {ownOpen && company && <OwnCompanyDialog company={company} onSave={ownMutations.saveMutation} onClose={() => setOwnOpen(false)} />}
-      {(queries.diffLoading || queries.selectedDiff) && (
-        <DiffDialog diff={queries.selectedDiff} domain={openCompetitor ? domainOf(openCompetitor.url) : ''} onClose={queries.closeDiffModal} />
-      )}
+      {dialog === 'settings' && <AlertSettings onClose={closeDialog} />}
+      {dialog === 'words' && <WatchWords onClose={closeDialog} />}
+      {dialog === 'own' && company && <OwnCompanyDialog company={company} onSave={ownMutations.saveMutation} onClose={closeDialog} />}
+      {opened && <DiffDialog diff={opened.diff} domain={domainOf(competitors.find((c) => c.id === opened.competitorId)?.url ?? '')} onClose={close} />}
     </>
   );
 }

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { createFloor, createStudio, cssColor, loadPage } from '@/components/insights/studio';
+import { SCREEN, createFloor, createScreen, createStudio, cssColor, disposeMeshes, fitToHost, loadPage, placeLabel } from '@/components/three/studio';
 import { formatMoney } from '@/lib/insights';
 import type { Story } from '@/lib/story';
 
-const SCREEN = { width: 6.4, height: 3.6, lift: 0.3, frame: 0.12 };
-const ARC = { radius: 15, step: 0.47 };
+const LIFT = 0.3;
+/** The websites stand around the viewer. With many of them the circle grows, so that they never overlap nor close behind the viewer. */
+const ARC = { radius: 15, step: 0.47, widest: 2.6 };
 const TOWER = { width: 1, gap: 1.75, tallest: 3.5, z: 4.5 };
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -48,6 +49,7 @@ export class StoryScene {
   private readonly shots: Shot[];
   private readonly starts: number[];
   private readonly length: number;
+  private radius = ARC.radius;
   private readonly highest: number;
   private playing = false;
   private last = 0;
@@ -100,14 +102,7 @@ export class StoryScene {
   destroy() {
     this.pause();
     this.observer.disconnect();
-    this.scene.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.geometry.dispose();
-      for (const material of [object.material].flat()) {
-        material.alphaMap?.dispose();
-        material.dispose();
-      }
-    });
+    disposeMeshes(this.scene);
     for (const texture of this.textures) texture.dispose();
     this.studio.dispose();
     this.labels.remove();
@@ -122,7 +117,7 @@ export class StoryScene {
     const { parts, towers } = this.story;
     const { finale } = this;
     const row = Math.max(4, towers.length) * TOWER.gap;
-    const screen = SCREEN.lift + SCREEN.height / 2;
+    const screen = LIFT + SCREEN.height / 2;
     const parade = parts.flatMap((_, i): Shot[] => {
       const start = this.starts[i + 1];
       const side = i % 2 === 0 ? 1 : -1;
@@ -144,24 +139,20 @@ export class StoryScene {
 
   private addSites() {
     const { parts } = this.story;
+    const step = Math.min(ARC.step, ARC.widest / Math.max(1, parts.length - 1));
+    this.radius = (ARC.radius * ARC.step) / step;
     parts.forEach((part, i) => {
-      const { width, height, lift, frame } = SCREEN;
-      const center = lift + height / 2 + frame;
       const metal = new THREE.MeshStandardMaterial({ color: '#3a3d47', roughness: 0.25, metalness: 0.7 });
       const upright = new THREE.Group();
-      const panel = new THREE.Mesh(new RoundedBoxGeometry(width + frame * 2, height + frame * 2, 0.16, 4, 0.07), metal);
-      panel.castShadow = true;
       const picture = this.pageMaterial(part.before ?? part.after);
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(width, height), picture);
-      screen.position.z = 0.085;
-      for (const mesh of [panel, screen]) mesh.position.y = center;
+      const { panel, screen } = createScreen(picture, metal, LIFT);
       upright.add(panel, screen);
 
-      const site: Site = { group: new THREE.Group(), pictures: [picture], angle: (i - (parts.length - 1) / 2) * ARC.step, start: this.starts[i + 1], end: this.starts[i + 2], fresh: [], edges: [], page: null, plates: null };
+      const site: Site = { group: new THREE.Group(), pictures: [picture], angle: (i - (parts.length - 1) / 2) * step, start: this.starts[i + 1], end: this.starts[i + 2], fresh: [], edges: [], page: null, plates: null };
       if (part.before) {
         const newer = this.pageMaterial(part.after, (texture) => (site.page = { texture, repeat: texture.repeat.y }));
-        const page = new THREE.Mesh(new THREE.PlaneGeometry(width, height), newer);
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: cssColor(this.host, 'var(--you)') }));
+        const page = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.width, SCREEN.height), newer);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(SCREEN.width + 0.5, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: cssColor(this.host, 'var(--you)') }));
         page.position.z = 0.1;
         edge.position.z = 0.16;
         upright.add(page, edge);
@@ -241,14 +232,7 @@ export class StoryScene {
   }
 
   private resize() {
-    const { clientWidth: width, clientHeight: height } = this.host;
-    if (!width || !height) return;
-    const { renderer } = this.studio;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(width, height);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.draw();
+    if (fitToHost(this.host, this.studio.renderer, this.camera)) this.draw();
   }
 
   private readonly step = (now: number) => {
@@ -278,8 +262,8 @@ export class StoryScene {
       const forward = steps[i];
       const risen = pop(time, 0.08 * i - 0.6, 0.08 * i + 0.3);
       // One comes forward, and the others step back into the shade
-      const radius = ARC.radius + (shade - forward) * 4;
-      group.position.set(Math.sin(angle) * radius * (1 - forward), 0, lerp(ARC.radius - Math.cos(angle) * radius, 4, forward));
+      const radius = this.radius + (shade - forward) * 4;
+      group.position.set(Math.sin(angle) * radius * (1 - forward), 0, lerp(this.radius - Math.cos(angle) * radius, 4, forward));
       group.rotation.set(-gone * (Math.PI / 2), -angle * (1 - forward), 0);
       group.scale.setScalar(Math.max(0.001, risen * (1 - gone)));
       group.visible = gone < 1;
@@ -296,8 +280,8 @@ export class StoryScene {
 
   private placeNewPage({ start, fresh, edges, page }: Site) {
     const done = ease(this.time, start + 0.55, start + 1.05);
-    const { height, lift, frame } = SCREEN;
-    const top = lift + height + frame;
+    const { height, frame } = SCREEN;
+    const top = LIFT + height + frame;
     for (const mesh of fresh) {
       mesh.visible = done > 0.001;
       mesh.scale.y = Math.max(0.001, done);
@@ -361,14 +345,8 @@ export class StoryScene {
   }
 
   private placeLabels() {
-    const { clientWidth, clientHeight } = this.host;
-    const point = new THREE.Vector3();
     for (const { solid, label } of this.towers) {
-      point.set(solid.position.x, solid.scale.y + 0.15, solid.position.z).project(this.camera);
-      const x = ((point.x + 1) / 2) * clientWidth - label.offsetWidth / 2;
-      const y = ((1 - point.y) / 2) * clientHeight - label.offsetHeight;
-      // Whole pixels, or the text turns blurry
-      label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      placeLabel(label, new THREE.Vector3(solid.position.x, solid.scale.y + 0.15, solid.position.z), this.camera, this.host);
     }
   }
 }

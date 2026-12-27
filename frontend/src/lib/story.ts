@@ -5,9 +5,9 @@ import { siteVersions } from './siteVersions';
 import { ownPrice } from './standing';
 import type { Change, Competitor, OwnCompany, PriceRecord, PricingPlan, Snapshot } from '@/types';
 
-export type StoryTower = { name: string; color: string; from: number; to: number; isOwn: boolean };
+type StoryTower = { name: string; color: string; from: number; to: number; isOwn: boolean };
 /** What one competitor did last. Without `before`, there was nothing to compare yet. */
-export type StoryPart = {
+type StoryPart = {
   id: string;
   domain: string;
   color: string;
@@ -34,9 +34,6 @@ interface Data {
   priceHistoryMap: Record<string, PriceRecord[]>;
   company: OwnCompany | null;
 }
-
-/** More would not fit around the viewer, nor in half a minute */
-const MOST_PARTS = 6;
 
 const firstSentence = (text: string) => text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
 
@@ -92,14 +89,13 @@ function whatItMeans(towers: StoryTower[]): { title: string; text: string } {
   return { title, text: 'The pink tower is you. Taller means a higher price.' };
 }
 
-/** What every competitor did last, told in about 20 seconds. Null as long as there is no picture of any website. */
+/** What every competitor did last, told in 2 to 4 seconds each. Null as long as there is no picture of any website. */
 export function storyOf(data: Data): Story | null {
   const { competitors, pricingMap, company } = data;
   const colors = competitorColors(competitors);
   const told = competitors
     .flatMap((c) => tell(c, colors[c.id], data) ?? [])
-    .sort((a, b) => b.time - a.time)
-    .slice(0, MOST_PARTS);
+    .sort((a, b) => b.time - a.time);
   if (told.length === 0) return null;
 
   const own = ownPrice(company);

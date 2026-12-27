@@ -5,7 +5,7 @@ const START_PAGES = ['', '#overview'];
 export const openedAtStart = typeof window !== 'undefined' && START_PAGES.includes(window.location.hash);
 
 /** A link that ends in #story starts with the story, for someone who only has a minute. */
-export const STORY_HASH = '#story';
+const STORY_HASH = '#story';
 export const storyAtStart = typeof window !== 'undefined' && window.location.hash === STORY_HASH;
 
 const SEEN_KEY = 'story-seen';

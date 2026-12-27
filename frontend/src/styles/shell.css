@@ -1,0 +1,211 @@
+/* Top bar, page frame, and the form to add a competitor */
+@layer components {
+  /* Top bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--line);
+    background: var(--page);
+  }
+
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 2.5rem;
+    max-width: 76rem;
+    height: 4rem;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .wordmark {
+    font-family: var(--display);
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .topbar nav {
+    display: flex;
+    align-self: stretch;
+    gap: 1.75rem;
+  }
+
+  .topbar nav a {
+    display: flex;
+    align-items: center;
+    border-block: 1px solid transparent;
+    color: var(--muted);
+  }
+
+  .topbar nav a:hover {
+    color: var(--ink);
+  }
+
+  .topbar nav a[aria-current] {
+    border-bottom-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .topbar-tools {
+    display: flex;
+    margin-left: auto;
+  }
+
+  .demo-note {
+    padding: 0.625rem 1.5rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+
+  /* The zero in this face loses its weight when figures are forced to one width */
+  .plan-price b,
+  .compare dd b,
+  .versus-rows b,
+  .ledger-price b {
+    font-size: 1.25rem;
+    font-variant-numeric: normal;
+  }
+
+  /* Page frame */
+  .page {
+    max-width: 76rem;
+    margin: 0 auto;
+    --top: 3.5rem;
+    padding: var(--top) 1.5rem 4rem;
+  }
+
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .lede {
+    max-width: 62ch;
+    margin-top: 0.5rem;
+    color: var(--muted);
+  }
+
+  .empty {
+    max-width: 62ch;
+    padding: 1.5rem 0;
+    color: var(--muted);
+  }
+
+  .empty-start {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    max-width: 36rem;
+    padding-top: 3rem;
+  }
+
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--danger);
+    border-radius: 4px;
+    color: var(--danger);
+  }
+
+  /* Add competitor */
+  .add label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+  }
+
+  .add,
+  .empty-start .add {
+    width: min(100%, 27rem);
+  }
+
+  .add-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .add-row input {
+    flex: 1;
+  }
+
+  .field-ok {
+    color: var(--added-ink);
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+
+  .settings .field-error,
+  .dialog-foot .field-error {
+    margin: 0;
+  }
+
+  .dialog-foot .field-error {
+    flex: 1;
+  }
+
+  .field-error {
+    margin-top: 0.375rem;
+    color: var(--danger);
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 48rem) {
+    .wordmark {
+      font-size: 1rem;
+    }
+
+    .topbar-inner {
+      flex-wrap: wrap;
+      gap: 0 0.5rem;
+      height: auto;
+      padding: 0.5rem 1rem 0;
+    }
+
+    .topbar .icon-btn {
+      width: 2.5rem;
+    }
+
+    .topbar nav {
+      order: 3;
+      justify-content: space-between;
+      width: 100%;
+      height: 2.75rem;
+    }
+
+    .page {
+      --top: 1.75rem;
+      padding: var(--top) 1rem 4rem;
+    }
+
+    .ledger-price::before {
+      content: attr(data-label) ' ';
+      color: var(--muted);
+    }
+
+    .add-row {
+      flex-wrap: wrap;
+    }
+
+    .add-row input {
+      flex: 1 1 14rem;
+    }
+  }
+}

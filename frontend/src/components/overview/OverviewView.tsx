@@ -10,6 +10,7 @@ import { WeekNews } from './WeekNews';
 import { RiseStage } from '@/components/insights/RiseStage';
 import { listChanges } from '@/lib/changes';
 import { plural, timeAgo } from '@/lib/format';
+import { WEEK_MS } from '@/lib/insights';
 import type { OwnCompany } from '@/types';
 import type { useCompetitors } from '@/hooks/useCompetitors';
 
@@ -30,8 +31,6 @@ interface OverviewViewProps {
   onOpenIntro: () => void;
   onEditCompany: () => void;
 }
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function OverviewView({ queries, collectingMap, adding, company, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange, onOpenIntro, onEditCompany }: OverviewViewProps) {
   const { competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;

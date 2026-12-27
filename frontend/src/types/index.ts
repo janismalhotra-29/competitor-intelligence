@@ -49,7 +49,7 @@ export type DiffChunk = {
   removed: boolean;
 };
 
-export type SnapshotHeader = {
+type SnapshotHeader = {
   id: string;
   capturedAt: string;
   pageTitle: string | null;
@@ -57,7 +57,7 @@ export type SnapshotHeader = {
   screenshotUrl?: string | null;
 };
 
-export type VisualDiffMeta = {
+type VisualDiffMeta = {
   diffImageUrl: string;
   diffPercentage: number;
   diffPixels: number;
@@ -103,7 +103,7 @@ export type ExecutiveReport = {
   reportMarkdown: string;
 };
 
-export type CompetitorBenchmarkSummary = {
+type CompetitorBenchmarkSummary = {
   id: string;
   url: string;
   domain: string;
@@ -120,7 +120,7 @@ export type CompetitorBenchmarkSummary = {
   }[];
 };
 
-export type FeatureMatrixItem = {
+type FeatureMatrixItem = {
   feature: string;
   availability: Record<string, boolean>;
 };
@@ -152,7 +152,7 @@ export type TestWebhookResult = {
   timestamp: string;
 };
 
-export type DigestHighlight = {
+type DigestHighlight = {
   id: string;
   competitorDomain: string;
   competitorUrl: string;
@@ -162,7 +162,7 @@ export type DigestHighlight = {
   detectedAt: string;
 };
 
-export type DigestCompetitorBreakdown = {
+type DigestCompetitorBreakdown = {
   id: string;
   domain: string;
   url: string;

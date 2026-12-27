@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-export type SceneRow = { id: string; label: string; color: string };
+type SceneRow = { id: string; label: string; color: string };
 export type SceneBar = {
   row: number;
   col: number;

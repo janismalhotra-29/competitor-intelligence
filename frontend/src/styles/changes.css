@@ -1,0 +1,99 @@
+/* Lists of changes, and the report */
+@layer components {
+  /* Changes by day */
+  .day {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 0 2rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .day-title {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .day li {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+  }
+
+  .day li + li {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .day-who {
+    font-weight: 650;
+  }
+
+  .day-what p,
+  .digest-list p {
+    max-width: 65ch;
+  }
+
+  .day-who,
+  .digest-list h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .filters input {
+    flex: 1 1 14rem;
+  }
+
+  .filters select {
+    width: auto;
+  }
+
+  /* Digest */
+  .digest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    max-width: 52rem;
+  }
+
+  .digest h2 {
+    margin-bottom: 0.75rem;
+  }
+
+  .digest-brief {
+    padding: 1.25rem 0;
+    border-block: 1px solid var(--line-strong);
+    font-size: 1.25rem;
+    line-height: 1.55;
+  }
+
+  .digest-list li {
+    padding: 1rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 48rem) {
+    .day {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    .day li {
+      flex-direction: column;
+    }
+  }
+}

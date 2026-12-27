@@ -22,10 +22,14 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 - Each competitor keeps one color everywhere, from `competitorColors()`. They are all metals (graphite, silver, champagne, bronze), so names must always stand beside them. Pink (`--you`) is for the user's own company (and for added text in a comparison).
 - Someone who has never seen the app must understand it: say what happened in a plain sentence first (`lib/plainChange.ts`), then show a chart. Every chart says how to read it.
 - The home page has one big thing: the 3D model (`components/insights/riseScene.ts`, its numbers come from `lib/rise.ts`). Other charts belong to Changes and Compare.
-- 3D models share their light and floor from `components/insights/studio.ts`. A company page has `components/competitor/siteScene.ts`, with its versions from `lib/siteVersions.ts`.
+- 3D models share their light and floor from `components/three/studio.ts`. A company page has `components/competitor/siteScene.ts`, with its versions from `lib/siteVersions.ts`.
 - The story (`components/story/`) shows what every competitor changed last. `lib/story.ts` picks the changes and writes the sentences; without any website picture there is no story. It starts by itself in the demo, and once per browser elsewhere (`lib/greeting.ts`). `storyScene.ts` draws every moment from the time alone, so keep it free of state that builds up.
-- Text is bold enough, large and high in contrast. Never print sentences on 3D cards, where they turn blurry, and never put words on top of moving things. The `.tone` class keeps a part dark in the light theme (opening screen, top bar). Colors are the variables at the top of `globals.css`.
+- Text is bold enough, large and high in contrast. Never print sentences on 3D cards, where they turn blurry, and never put words on top of moving things. The `.tone` class keeps a part dark in the light theme (opening screen, top bar). Colors are the variables in `styles/tokens.css`.
 - 3D scenes live in `frontend/src/components/insights/barScene.ts`. Always give them a flat or text alternative.
+- Styles: one file per part of the app in `frontend/src/styles/`, with its phone rules at the end of the same file. A rule for small screens only works when it comes after the plain rule.
+- The frontend talks to the backend only through the typed functions in `lib/api.ts`, and components get their data from `hooks/`.
+- Services in the backend decide and save. Turning data into text (reports, Slack and Discord messages) or numbers (prices, image differences) belongs in plain functions beside them, which are easy to test.
+- Before a pull request: `npm run lint`, `npm run typecheck` and `npm test` in `backend`, and `npm run lint` and `npm test` in `frontend`. No `any` outside of tests.
 - Webhook URLs are secrets. Return `getPublicConfig()` from the API, never `getConfig()`.
 
 ## Architecture & Principles

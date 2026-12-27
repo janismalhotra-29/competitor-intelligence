@@ -1,0 +1,138 @@
+/* The page of one competitor */
+@layer components {
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    color: var(--muted);
+  }
+
+  .back:hover {
+    color: var(--ink);
+  }
+
+  /* The website of one company in 3D */
+  .site-stage {
+    position: relative;
+    isolation: isolate;
+    margin-bottom: 4rem;
+  }
+
+  .site-stage::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -3rem calc(50% - 50vw);
+    background: radial-gradient(42rem 24rem at 36% 52%, var(--glow-b), transparent), radial-gradient(34rem 22rem at 76% 62%, var(--glow-a), transparent);
+    pointer-events: none;
+  }
+
+  .site-words {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .site-words h2 {
+    font-size: 1.875rem;
+  }
+
+  .site-words p {
+    max-width: 70ch;
+    min-height: 3.1em;
+    margin-top: 0.25rem;
+  }
+
+  .site-canvas {
+    position: relative;
+    height: clamp(22rem, 60vh, 36rem);
+    margin-top: -1.5rem;
+    overflow: hidden;
+  }
+
+  .site-canvas canvas {
+    display: block;
+    cursor: grab;
+  }
+
+  /* The floor fades out instead of ending in a line */
+  .site-canvas canvas,
+  .rise-canvas canvas {
+    mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, #000 82%, transparent);
+    mask-composite: intersect;
+  }
+
+  .site-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    margin-bottom: 3.5rem;
+    padding: 3.5rem 1.5rem;
+    border-radius: 12px;
+    background: radial-gradient(30rem 16rem at 50% 100%, var(--glow-a), transparent), var(--paper);
+    text-align: center;
+  }
+
+  .site-empty p {
+    max-width: 46ch;
+    margin-bottom: 0.5rem;
+  }
+
+  .site-flat {
+    width: 100%;
+    border: 1px solid var(--line);
+  }
+
+  .site-time {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .site-time p {
+    min-width: 7rem;
+    font-weight: 650;
+    text-align: center;
+  }
+
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    gap: 1rem;
+  }
+
+  .plans li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    align-content: start;
+    gap: 0.25rem 1rem;
+    padding: 1.25rem;
+    border-radius: 12px;
+    background: var(--paper);
+  }
+
+  .plan-name {
+    font-size: 1.125rem;
+    font-weight: 650;
+  }
+
+  .plan-price b {
+    font-family: var(--display);
+    font-size: 1.75rem;
+  }
+
+  .plan-features {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 48rem) {
+    .site-canvas {
+      height: 23rem;
+    }
+  }
+}

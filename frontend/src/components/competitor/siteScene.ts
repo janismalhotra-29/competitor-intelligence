@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { createFloor, createStudio, cssColor, loadPage } from '@/components/insights/studio';
+import { SCREEN, createFloor, createScreen, createStudio, cssColor, disposeMeshes, fitToHost, loadPage, placeLabel } from '@/components/three/studio';
 
-const SCREEN = { width: 6.4, height: 3.6, lift: 0.35, frame: 0.12 };
+const LIFT = 0.35;
 const TOWER = { width: 0.95, gap: 1.5, tallest: 3.1 };
 /** From one page to the next in the stack */
 const BEHIND = { x: -0.42, y: 0.5, z: -1.7 };
@@ -85,22 +85,16 @@ export class SiteScene {
     window.removeEventListener('pointermove', this.handleMove);
     window.removeEventListener('pointerup', this.handleUp);
     window.removeEventListener('pointercancel', this.handleUp);
-    this.stage.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.geometry.dispose();
-      object.material.alphaMap?.dispose();
-      object.material.dispose();
-    });
+    disposeMeshes(this.stage);
     for (const texture of this.textures) texture.dispose();
     this.studio.dispose();
     this.labels.remove();
   }
 
   private addPage(url: string) {
-    const { width, height, lift, frame } = SCREEN;
     const group = new THREE.Group();
     const picture = new THREE.MeshBasicMaterial({ color: '#d8dae0', transparent: true });
-    const texture = loadPage(url, width / height, this.studio.renderer, (loaded) => {
+    const texture = loadPage(url, SCREEN.width / SCREEN.height, this.studio.renderer, (loaded) => {
       picture.map = loaded;
       picture.color.set('#ffffff');
       picture.needsUpdate = true;
@@ -108,12 +102,8 @@ export class SiteScene {
     this.textures.push(texture);
 
     const metal = new THREE.MeshStandardMaterial({ color: '#3a3d47', roughness: 0.25, metalness: 0.7, transparent: true });
-    const panel = new THREE.Mesh(new RoundedBoxGeometry(width + frame * 2, height + frame * 2, 0.16, 4, 0.07), metal);
-    panel.castShadow = true;
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(width, height), picture);
-    screen.position.z = 0.085;
+    const { panel, screen } = createScreen(picture, metal, LIFT);
     group.add(panel, screen);
-    for (const mesh of [panel, screen]) mesh.position.y = lift + height / 2 + frame;
 
     // Upside down under the floor
     const mirror = new THREE.Group();
@@ -147,13 +137,7 @@ export class SiteScene {
   }
 
   private resize() {
-    const { clientWidth: width, clientHeight: height } = this.host;
-    if (!width || !height) return;
-    const { renderer } = this.studio;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(width, height);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    if (!fitToHost(this.host, this.studio.renderer, this.camera)) return;
     // On a phone the plans are only in the list below
     this.wide = this.camera.aspect > 1.15;
     this.labels.hidden = !this.wide;
@@ -206,14 +190,9 @@ export class SiteScene {
     this.studio.renderer.render(this.scene, this.camera);
 
     if (!this.wide) return;
-    const { clientWidth, clientHeight } = this.host;
-    const point = new THREE.Vector3();
     for (const { block, height, label } of this.towers) {
-      point.set(block.position.x, height + 0.15, block.position.z).applyMatrix4(this.stage.matrixWorld).project(this.camera);
-      const x = ((point.x + 1) / 2) * clientWidth - label.offsetWidth / 2;
-      const y = ((1 - point.y) / 2) * clientHeight - label.offsetHeight;
-      // Whole pixels, or the text turns blurry
-      label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      const top = new THREE.Vector3(block.position.x, height + 0.15, block.position.z).applyMatrix4(this.stage.matrixWorld);
+      placeLabel(label, top, this.camera, this.host);
     }
   }
 

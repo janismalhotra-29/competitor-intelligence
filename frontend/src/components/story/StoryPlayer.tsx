@@ -131,7 +131,6 @@ export function StoryPlayer({ story: latest, onOpenCompetitor, onClose }: StoryP
       </header>
 
       {drawn === 'unsupported' ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img className="story-flat" src={part.after} alt={`The website ${part.domain}`} />
       ) : (
         <div className="story-canvas" ref={host} aria-hidden="true" />

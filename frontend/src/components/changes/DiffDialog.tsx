@@ -78,14 +78,12 @@ function Screenshots({ diff }: { diff: ChangeDiffResult }) {
           ].map(({ label, src }) => (
             <figure key={label}>
               <figcaption>{label}</figcaption>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={API_URL + src} alt={`The page ${label.toLowerCase()} the change`} />
             </figure>
           ))}
         </div>
       )}
       {mode === 'marked' && diff.visualDiff && (
-        // eslint-disable-next-line @next/next/no-img-element
         <img className="shot" src={API_URL + diff.visualDiff.diffImageUrl} alt="The new page with changed areas marked in red" />
       )}
     </div>

@@ -43,7 +43,6 @@ export function LayerView({ before, after, marked }: LayerViewProps) {
         <div className="layers-turn" style={{ transform: `rotateX(56deg) rotateZ(${angle}deg)` }}>
           {layers.map((layer, i) => (
             <figure key={layer.label} style={{ transform: `translateZ(${(i - (layers.length - 1) / 2) * spread * 2.2}px)` }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={layer.src} alt={layer.label} draggable={false} />
               <figcaption>{layer.label}</figcaption>
             </figure>

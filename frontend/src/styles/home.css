@@ -1,0 +1,171 @@
+/* The top of the home page: how it works, and the news of the week */
+@layer components {
+  /* The first thing to read on the overview */
+  .how {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 2rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 12px;
+    background: var(--paper);
+  }
+
+  .how ol {
+    display: grid;
+    flex: 1 1 34rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1.25rem 2rem;
+    counter-reset: step;
+  }
+
+  .how li {
+    position: relative;
+    padding-left: 3rem;
+    counter-increment: step;
+  }
+
+  .how li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0.125rem;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--page);
+    font-weight: 720;
+  }
+
+  .how b {
+    display: block;
+    font-size: 1.125rem;
+  }
+
+  .news {
+    margin-block: 3rem;
+  }
+
+  .news-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .news ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    gap: 1rem;
+    perspective: 1200px;
+  }
+
+  .news button {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    height: 100%;
+    min-height: 13rem;
+    padding: 1.25rem;
+    border-radius: 12px;
+    background: var(--paper);
+    line-height: 1.4;
+    text-align: left;
+    transition:
+      transform 0.25s,
+      box-shadow 0.25s;
+  }
+
+  /* A price that moved is the biggest news */
+  .news .is-price button {
+    background: linear-gradient(150deg, #23252d, #5b5f6e);
+    color: #ffffff;
+  }
+
+  .news button:hover {
+    box-shadow: var(--shadow);
+    transform: translateY(-6px) rotateX(5deg) rotateY(-5deg);
+  }
+
+  .news-who {
+    font-size: 1.25rem;
+    font-weight: 560;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .news-who b {
+    display: block;
+  }
+
+  .news li:not(.is-price) .news-who b::before {
+    content: '';
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.5rem;
+    border-radius: 3px;
+    background: var(--own);
+  }
+
+  .news-price {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 2.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .news-text {
+    font-weight: 500;
+  }
+
+  /* The whole text is one click away */
+  .news-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .news-only {
+    -webkit-line-clamp: 4;
+    font-size: 1.25rem;
+    font-weight: 720;
+    line-height: 1.25;
+  }
+
+  .news-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+
+  .home-head {
+    /* Above the glow of the model */
+    position: relative;
+    z-index: 1;
+    margin-top: -1rem;
+    align-items: center;
+    margin-bottom: 1.75rem;
+    padding-bottom: 0;
+    border: 0;
+  }
+
+  .home-head h1 {
+    max-width: 22ch;
+    font-size: clamp(1.75rem, 1.4rem + 1.1vw, 2.25rem);
+  }
+}

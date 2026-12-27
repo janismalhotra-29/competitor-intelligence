@@ -18,9 +18,7 @@ export function CompareSlider({ before, after, fallback = null }: CompareSliderP
 
   return (
     <div className="slider" style={{ '--at': `${position}%` } as React.CSSProperties}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={after} alt="The page after the change" onError={() => setFailed(true)} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="slider-before" src={before} alt="The page before the change" onError={() => setFailed(true)} />
       <span className="slider-tag slider-tag-before">Before</span>
       <span className="slider-tag slider-tag-after">After</span>

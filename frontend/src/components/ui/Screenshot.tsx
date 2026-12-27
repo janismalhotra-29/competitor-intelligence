@@ -22,7 +22,6 @@ export function Screenshot({ snapshot, alt }: { snapshot?: Snapshot; alt: string
   }
   return (
     <div className="screenshot">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={API_URL + snapshot.screenshotUrl} alt={alt} loading="lazy" onError={() => setFailedId(snapshot.id)} />
     </div>
   );

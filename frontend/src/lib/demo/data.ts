@@ -176,7 +176,7 @@ const COMPANIES: Record<string, DemoCompany> = {
   },
 };
 
-export const DEMO_IDS = Object.keys(COMPANIES);
+const DEMO_IDS = Object.keys(COMPANIES);
 
 /** Per picture of a change: how much of the page is different, in percent and in pixels. Measured from the pictures in public/demo. */
 const MARKS: Record<string, [number, number]> = {

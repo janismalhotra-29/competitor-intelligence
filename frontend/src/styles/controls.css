@@ -1,0 +1,103 @@
+/* Buttons and labels that every page uses */
+@layer components {
+  .muted {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+
+  .btn,
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .btn {
+    padding: 0 1rem;
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+    font-weight: 650;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .btn-primary {
+    border-color: var(--btn);
+    background: var(--btn);
+    color: var(--on-btn);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--btn) 86%, var(--paper));
+  }
+
+  .btn-danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .icon-btn {
+    position: relative;
+    width: 2.75rem;
+    color: var(--muted);
+  }
+
+  .icon-btn:hover,
+  .icon-btn[aria-expanded='true'] {
+    background: color-mix(in srgb, var(--line) 50%, transparent);
+    color: var(--ink);
+  }
+
+  .link-btn {
+    min-height: 2rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* The bigger the change, the stronger the label */
+  .impact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 620;
+    white-space: nowrap;
+  }
+
+  .impact-high,
+  .impact-medium {
+    padding: 0.0625rem 0.5rem;
+    border: 1px solid var(--marker);
+    border-radius: 4px;
+    color: var(--marker);
+  }
+
+  .impact-high {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+
+  .status-changed::before {
+    content: '';
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border: 1px solid var(--marker);
+    border-radius: 50%;
+  }
+
+  .status-changed::before {
+    background: var(--marker);
+  }
+}
