@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import { toast } from '@xenon-kit/web';
 import { AlertSettings } from '@/components/alerts/AlertSettings';
 import { AlertsMenu } from '@/components/alerts/AlertsMenu';
+import { WatchWords } from '@/components/alerts/WatchWords';
 import { ChangesView } from '@/components/changes/ChangesView';
 import { DiffDialog } from '@/components/changes/DiffDialog';
 import { CompareView } from '@/components/compare/CompareView';
+import { OwnCompanyDialog } from '@/components/compare/OwnCompanyDialog';
 import { CompetitorView } from '@/components/competitor/CompetitorView';
 import { DigestView } from '@/components/digest/DigestView';
 import { Intro } from '@/components/intro/Intro';
@@ -17,6 +19,7 @@ import { TopBar } from '@/components/shell/TopBar';
 import { Dialog } from '@/components/ui/Dialog';
 import { useAlerts } from '@/hooks/useAlerts';
 import { useCompetitors, type CheckResult } from '@/hooks/useCompetitors';
+import { useOwnCompany } from '@/hooks/useOwnCompany';
 import { useView } from '@/hooks/useView';
 import { domainOf, plural } from '@/lib/format';
 import { openedAtStart } from '@/lib/greeting';
@@ -40,10 +43,13 @@ function announce(domain: string, result: CheckResult) {
 export default function Home() {
   const { queries, mutations, setError } = useCompetitors();
   const { queries: alertQueries, mutations: alertMutations } = useAlerts();
+  const { queries: ownQueries, mutations: ownMutations } = useOwnCompany();
   const [route, navigate] = useView();
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [wordsOpen, setWordsOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [openCompetitorId, setOpenCompetitorId] = useState('');
   // Undecided until the opening screen was closed, or asked for
@@ -66,13 +72,18 @@ export default function Home() {
   }, [route]);
 
   const { competitors } = queries;
+  const { company } = ownQueries;
 
   const openChange = (competitorId: string, changeId: string) => {
     setOpenCompetitorId(competitorId);
     void queries.loadChangeDiff(competitorId, changeId);
   };
 
-  const check = async (competitor: Competitor) => announce(domainOf(competitor.url), await mutations.checkMutation(competitor.id));
+  const check = async (competitor: Competitor) => {
+    const result = await mutations.checkMutation(competitor.id);
+    announce(domainOf(competitor.url), result);
+    if (result.outcome === 'changed') void alertQueries.loadAlerts();
+  };
 
   const checkById = (id: string) => {
     const competitor = competitors.find((c) => c.id === id);
@@ -122,6 +133,7 @@ export default function Home() {
             unreadCount={alertQueries.unreadCount}
             onRead={alertMutations.markAsReadMutation}
             onReadAll={alertMutations.markAllAsReadMutation}
+            onOpenWatchWords={() => setWordsOpen(true)}
             onOpenChange={openChange}
           />
         }
@@ -165,6 +177,7 @@ export default function Home() {
                 queries={queries}
                 collectingMap={mutations.collectingMap}
                 adding={mutations.adding}
+                company={company}
                 progress={progress}
                 onAdd={add}
                 onOpenAdd={() => setAddOpen(true)}
@@ -174,8 +187,17 @@ export default function Home() {
                 onOpenIntro={() => setIntroOpen(true)}
               />
             )}
-            {route.view === 'changes' && <ChangesView competitors={competitors} changesMap={queries.changesMap} onOpen={openChange} />}
-            {route.view === 'compare' && <CompareView tracked={competitors} changesMap={queries.changesMap} pricingMap={queries.pricingMap} />}
+            {route.view === 'changes' && <ChangesView competitors={competitors} changesMap={queries.changesMap} onOpen={openChange} onOpenWatchWords={() => setWordsOpen(true)} />}
+            {route.view === 'compare' && (
+              <CompareView
+                tracked={competitors}
+                changesMap={queries.changesMap}
+                pricingMap={queries.pricingMap}
+                company={company}
+                onSaveCompany={ownMutations.saveMutation}
+                onEditCompany={() => setOwnOpen(true)}
+              />
+            )}
             {route.view === 'digest' && <DigestView />}
             {route.view === 'competitor' &&
               (shown ? (
@@ -221,6 +243,8 @@ export default function Home() {
         onAdd={() => setAddOpen(true)}
         onCheck={checkById}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenWatchWords={() => setWordsOpen(true)}
+        onEditCompany={() => setOwnOpen(true)}
       />
       {addOpen && (
         <Dialog title="Add a competitor" description="Paste their homepage or pricing page. The first check runs straight away." onClose={() => setAddOpen(false)}>
@@ -228,6 +252,8 @@ export default function Home() {
         </Dialog>
       )}
       {settingsOpen && <AlertSettings onClose={() => setSettingsOpen(false)} />}
+      {wordsOpen && <WatchWords onClose={() => setWordsOpen(false)} />}
+      {ownOpen && company && <OwnCompanyDialog company={company} onSave={ownMutations.saveMutation} onClose={() => setOwnOpen(false)} />}
       {(queries.diffLoading || queries.selectedDiff) && (
         <DiffDialog diff={queries.selectedDiff} domain={openCompetitor ? domainOf(openCompetitor.url) : ''} onClose={queries.closeDiffModal} />
       )}

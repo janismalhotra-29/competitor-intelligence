@@ -250,7 +250,7 @@ export class WebhookNotifierService {
     }
 
     // 2. Deduplication Check
-    const dedupeKey = alert.changeId ? `change:${alert.changeId}` : `alert:${alert.id}`;
+    const dedupeKey = alert.changeId ? `change:${alert.changeId}:${alert.title}` : `alert:${alert.id}`;
     if (this.recentlyDispatched.has(dedupeKey)) {
       this.logger.warn(`Webhook already dispatched for ${dedupeKey}. Skipping duplicate.`);
       return;

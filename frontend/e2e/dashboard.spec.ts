@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test('the opening screen: turn the wheel, open a card, show everyone, open the dashboard', async ({ page }) => {
@@ -86,6 +87,58 @@ test.describe('dashboard', () => {
     await expect(page.getByRole('heading', { name: 'Who changed, and when' })).toBeVisible();
     await page.goto('/#competitor-northbeam');
     await expect(page.getByRole('heading', { name: 'Plans and prices' })).toBeVisible();
+  });
+
+  test('your own company is compared with the others', async ({ page }) => {
+    await page.goto('/#compare');
+    await expect(page.getByText('Fieldnote starts at $13 a month.')).toBeVisible();
+    await page.getByRole('button', { name: 'Edit your company' }).click();
+    await page.getByLabel('Name').fill('Inkwell');
+    await page.getByLabel('Cheapest paid plan, per month').fill('$2');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Inkwell starts at $2 a month, less than every competitor.')).toBeVisible();
+
+    const missing = page.locator('.stand-missing');
+    await expect(missing.getByText('Audit log')).toBeVisible();
+    await page.getByLabel('You offer Audit log').check();
+    await expect(missing.getByText('Audit log')).toBeHidden();
+  });
+
+  test('a watch word raises an alert when it appears', async ({ page }) => {
+    await page.getByRole('button', { name: /^Alerts/ }).click();
+    await page.getByRole('button', { name: 'Choose words to watch' }).click();
+    await page.getByLabel('Word or phrase').fill('agency');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByText('"agency" is already on the list.')).toBeVisible();
+    await page.getByLabel('Word or phrase').fill('customers will');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: 'Stop watching free trial' }).click();
+    await expect(page.getByRole('list', { name: 'Your watch words' }).getByRole('listitem')).toHaveText(['Agency', 'customers will']);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Check ridgeline.example now' }).click();
+    await expect(page.getByText('ridgeline.example changed', { exact: true })).toBeVisible();
+    // The list of alerts refreshes every 20 seconds
+    await page.getByRole('button', { name: /^Alerts/ }).click();
+    await expect(page.getByText('"customers will" now appears on this page.')).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText('"Agency" now appears on this page.')).toBeVisible();
+  });
+
+  test('changes can be searched and downloaded', async ({ page }) => {
+    await page.goto('/#changes');
+    const items = page.locator('.day li');
+    const all = await items.count();
+    await page.getByLabel('Search changes').fill('plan');
+    await expect(items).not.toHaveCount(all);
+    const found = await items.count();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download CSV' }).click();
+    const text = readFileSync(await (await download).path(), 'utf8');
+    expect(text.split('\r\n')).toHaveLength(found + 1);
+
+    await page.getByLabel('Search changes').fill('zzz');
+    await page.getByRole('button', { name: 'Show all changes' }).click();
+    await expect(items).toHaveCount(all);
   });
 
   test('the theme is remembered', async ({ page }) => {

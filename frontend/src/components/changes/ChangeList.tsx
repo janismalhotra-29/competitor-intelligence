@@ -1,26 +1,21 @@
 import { Impact } from '@/components/ui/Impact';
 import { competitorHref } from '@/hooks/useView';
+import type { ChangeEntry } from '@/lib/changes';
 import { describeChange, domainOf, formatDay } from '@/lib/format';
-import type { Change, Competitor } from '@/types';
 
 interface ChangeListProps {
-  competitors: Competitor[];
-  changesMap: Record<string, Change[]>;
+  entries: ChangeEntry[];
   onOpen: (competitorId: string, changeId: string) => void;
   showNames?: boolean;
 }
 
-/** Real changes only, newest first and grouped by day. */
-export function ChangeList({ competitors, changesMap, onOpen, showNames = true }: ChangeListProps) {
-  const entries = competitors
-    .flatMap((competitor) => (changesMap[competitor.id] ?? []).filter((c) => c.hasChanges).map((change) => ({ competitor, change })))
-    .sort((a, b) => b.change.detectedAt.localeCompare(a.change.detectedAt));
-
+/** Grouped by day, in the order given. */
+export function ChangeList({ entries, onOpen, showNames = true }: ChangeListProps) {
   if (entries.length === 0) {
     return <p className="empty">No changes found yet. The first check saves a starting point, and later checks are compared with it.</p>;
   }
 
-  const days = new Map<string, typeof entries>();
+  const days = new Map<string, ChangeEntry[]>();
   for (const entry of entries) {
     const day = formatDay(entry.change.detectedAt);
     days.set(day, [...(days.get(day) ?? []), entry]);

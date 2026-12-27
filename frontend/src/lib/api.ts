@@ -180,3 +180,21 @@ export async function sendExecutiveDigest(
   return res.json();
 }
 
+
+/** For the endpoints whose own words about an error are shown to the user. */
+async function answer<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await request(`${API_URL}${path}`, { cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...init });
+  if (!res.ok) {
+    const { message } = await res.json().catch(() => ({ message: '' }));
+    throw new Error((Array.isArray(message) ? message[0] : message) || 'Something went wrong. Try again.');
+  }
+  return res.json();
+}
+
+export const fetchOwnCompany = () => answer<import('@/types').OwnCompany>('/own-company');
+export const saveOwnCompany = (company: import('@/types').OwnCompany) =>
+  answer<import('@/types').OwnCompany>('/own-company', { method: 'PUT', body: JSON.stringify(company) });
+
+export const fetchWatchWords = () => answer<import('@/types').WatchWord[]>('/watch-words');
+export const addWatchWord = (word: string) => answer<import('@/types').WatchWord>('/watch-words', { method: 'POST', body: JSON.stringify({ word }) });
+export const removeWatchWord = (id: string) => answer<{ id: string }>(`/watch-words/${encodeURIComponent(id)}`, { method: 'DELETE' });

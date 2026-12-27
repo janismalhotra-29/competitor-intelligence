@@ -3,16 +3,18 @@
 import React, { useMemo } from 'react';
 import { domainOf } from '@/lib/format';
 import { competitorColors, formatMoney, mainCurrency, parsePrice } from '@/lib/insights';
-import type { Competitor, PricingPlan } from '@/types';
+import { ownPrice } from '@/lib/standing';
+import type { Competitor, OwnCompany, PricingPlan } from '@/types';
 import { Bars3D } from './Bars3D';
 import type { SceneData } from './barScene';
 
 interface PriceTowersProps {
   competitors: Competitor[];
   pricingMap: Record<string, PricingPlan[]>;
+  company: OwnCompany | null;
 }
 
-export function PriceTowers({ competitors, pricingMap }: PriceTowersProps) {
+export function PriceTowers({ competitors, pricingMap, company }: PriceTowersProps) {
   const { data, hidden } = useMemo(() => {
     const colors = competitorColors(competitors);
     const priced = competitors.map((competitor) => ({
@@ -24,7 +26,9 @@ export function PriceTowers({ competitors, pricingMap }: PriceTowersProps) {
     }));
     const currency = mainCurrency(priced.map((p) => p.plans[0]?.money ?? null));
     const shown = priced.map((p) => ({ ...p, plans: p.plans.filter((plan) => plan.money.currency === currency) })).filter((p) => p.plans.length > 0);
-    const highest = Math.max(1, ...shown.flatMap((p) => p.plans.map((plan) => plan.money.amount)));
+    const price = ownPrice(company);
+    const own = price?.currency === currency ? price : null;
+    const highest = Math.max(1, own?.amount ?? 0, ...shown.flatMap((p) => p.plans.map((plan) => plan.money.amount)));
     const columns = Math.max(0, ...shown.map((p) => p.plans.length));
 
     const scene: SceneData = {
@@ -41,8 +45,19 @@ export function PriceTowers({ competitors, pricingMap }: PriceTowersProps) {
         })),
       ),
     };
+    if (own && shown.length > 0) {
+      scene.rows.push({ id: 'own', label: `${company!.name} (you)`, color: 'var(--ink)' });
+      scene.bars.push({
+        row: shown.length,
+        col: 0,
+        value: own.amount / highest,
+        title: `${company!.name} (you)`,
+        detail: `${formatMoney(own)} a month`,
+        tag: formatMoney(own),
+      });
+    }
     return { data: scene, hidden: competitors.filter((c) => !shown.some((s) => s.competitor.id === c.id)) };
-  }, [competitors, pricingMap]);
+  }, [competitors, pricingMap, company]);
 
   if (data.rows.length === 0) return null;
 

@@ -9,6 +9,7 @@ import { ActivityStage } from '@/components/insights/ActivityStage';
 import { MostActive } from '@/components/insights/MostActive';
 import { PriceTrend } from '@/components/insights/PriceTrend';
 import { plural, timeAgo } from '@/lib/format';
+import type { OwnCompany } from '@/types';
 import type { useCompetitors } from '@/hooks/useCompetitors';
 
 type Data = ReturnType<typeof useCompetitors>;
@@ -17,6 +18,7 @@ interface OverviewViewProps {
   queries: Data['queries'];
   collectingMap: Data['mutations']['collectingMap'];
   adding: boolean;
+  company: OwnCompany | null;
   /** Set while "Check all" is running */
   progress: { done: number; total: number } | null;
   onAdd: (url: string) => Promise<void>;
@@ -29,7 +31,7 @@ interface OverviewViewProps {
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function OverviewView({ queries, collectingMap, adding, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange, onOpenIntro }: OverviewViewProps) {
+export function OverviewView({ queries, collectingMap, adding, company, progress, onAdd, onOpenAdd, onCheck, onCheckAll, onOpenChange, onOpenIntro }: OverviewViewProps) {
   const { competitors, snapshotsMap, changesMap, pricingMap, priceHistoryMap } = queries;
   // Fixed when the page opens; the lists themselves refresh every 15 seconds
   const [now] = useState(() => Date.now());
@@ -94,7 +96,7 @@ export function OverviewView({ queries, collectingMap, adding, progress, onAdd, 
       </div>
 
       <div className="duo">
-        <PriceTrend competitors={competitors} priceHistoryMap={priceHistoryMap} now={now} />
+        <PriceTrend competitors={competitors} priceHistoryMap={priceHistoryMap} now={now} company={company} />
         <MostActive competitors={competitors} changesMap={changesMap} now={now} />
       </div>
 

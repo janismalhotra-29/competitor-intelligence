@@ -11,10 +11,11 @@ interface AlertsMenuProps {
   unreadCount: number;
   onRead: (id: string) => Promise<void>;
   onReadAll: () => Promise<void>;
+  onOpenWatchWords: () => void;
   onOpenChange: (competitorId: string, changeId: string) => void;
 }
 
-export function AlertsMenu({ alerts, unreadCount, onRead, onReadAll, onOpenChange }: AlertsMenuProps) {
+export function AlertsMenu({ alerts, unreadCount, onRead, onReadAll, onOpenWatchWords, onOpenChange }: AlertsMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -56,7 +57,7 @@ export function AlertsMenu({ alerts, unreadCount, onRead, onReadAll, onOpenChang
             )}
           </div>
           {alerts.length === 0 ? (
-            <p className="empty">Medium and high impact changes appear here.</p>
+            <p className="empty">Medium and high impact changes appear here, and so do your watch words.</p>
           ) : (
             <ul>
               {alerts.map((alert) => (
@@ -76,6 +77,16 @@ export function AlertsMenu({ alerts, unreadCount, onRead, onReadAll, onOpenChang
               ))}
             </ul>
           )}
+          <button
+            type="button"
+            className="alerts-foot"
+            onClick={() => {
+              setOpen(false);
+              onOpenWatchWords();
+            }}
+          >
+            Choose words to watch
+          </button>
         </div>
       )}
     </div>

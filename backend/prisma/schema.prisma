@@ -87,3 +87,18 @@ model PriceRecord {
 
   @@index([competitorId, recordedAt])
 }
+
+/// Your own company, which the competitors are compared with. There is one row at most.
+model OwnCompany {
+  id       String @id
+  name     String
+  price    String // e.g. "$12", per month, or empty
+  features String // JSON string array
+}
+
+/// An alert is sent when one of these appears on a page or disappears from it.
+model WatchWord {
+  id        String   @id @default(uuid())
+  word      String   @unique
+  createdAt DateTime @default(now())
+}

@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { domainOf } from '@/lib/format';
 import { DAY_MS, competitorColors, entryPrice, entryPriceSeries, formatMoney, mainCurrency, type PricePoint } from '@/lib/insights';
-import type { Competitor, PriceRecord } from '@/types';
+import { ownPrice } from '@/lib/standing';
+import type { Competitor, OwnCompany, PriceRecord } from '@/types';
 
 const HEIGHT = 350;
 const PAD = { top: 16, right: 196, bottom: 30, left: 44 };
@@ -15,6 +16,7 @@ interface PriceTrendProps {
   competitors: Competitor[];
   priceHistoryMap: Record<string, PriceRecord[]>;
   now: number;
+  company: OwnCompany | null;
 }
 
 /** Prices hold until they change, so the value on a date is the last one recorded before it. */
@@ -29,7 +31,7 @@ function spreadLabels<T extends { labelY: number }>(labels: T[]): T[] {
   return placed;
 }
 
-export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProps) {
+export function PriceTrend({ competitors, priceHistoryMap, now, company }: PriceTrendProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -54,6 +56,9 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
     return { series: all.filter((s) => s.points.length > 0), currency: main, left: all.filter((s) => s.points.length === 0) };
   }, [competitors, priceHistoryMap]);
 
+  const price = ownPrice(company);
+  const own = price?.currency === currency ? price : null;
+
   const noPriceYet = left.filter((s) => !s.hasRecords);
   const notComparable = left.filter((s) => s.hasRecords);
   const names = (list: typeof left) => list.map((s) => s.name).join(', ');
@@ -62,7 +67,7 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
   const pad = narrow ? { ...PAD, right: 48 } : PAD;
   const oldest = Math.min(now - MIN_DAYS * DAY_MS, ...series.map((s) => s.points[0].time));
   const start = Math.max(oldest, now - MAX_DAYS * DAY_MS);
-  const top = Math.max(1, ...series.flatMap((s) => s.points.map((p) => p.amount))) * 1.12;
+  const top = Math.max(1, own?.amount ?? 0, ...series.flatMap((s) => s.points.map((p) => p.amount))) * 1.12;
   const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((s) => top / s <= 5) ?? top;
   const x = (time: number) => pad.left + ((time - start) / (now - start)) * (width - pad.left - pad.right);
   const y = (amount: number) => HEIGHT - pad.bottom - (amount / top) * (HEIGHT - pad.top - pad.bottom);
@@ -75,7 +80,9 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
   };
 
   // Names sit at the line ends; push apart any that would overlap
-  const ends = series.map((s) => ({ ...s, amount: s.points.at(-1)!.amount })).sort((a, b) => b.amount - a.amount);
+  const ends = series.map((s) => ({ ...s, amount: s.points.at(-1)!.amount }));
+  if (own && series.length > 0) ends.push({ id: 'own', name: `${company!.name} (you)`, color: 'var(--ink)', points: [], hasRecords: true, amount: own.amount });
+  ends.sort((a, b) => b.amount - a.amount);
   const labels = spreadLabels(ends.map((s) => ({ ...s, labelY: y(s.amount) })));
 
   const dateLabel = (time: number) => new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -84,7 +91,7 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
   return (
     <section className="panel" aria-labelledby="trend-title">
       <h2 id="trend-title">Price trend</h2>
-      <p className="muted">What each competitor&apos;s cheapest paid plan costs per month</p>
+      <p className="muted">What each competitor&apos;s cheapest paid plan costs per month{own && series.length > 0 && '. The dashed line is your price today'}</p>
       <div className="trend" ref={box}>
         {series.length === 0 ? (
           <p className="empty">No prices recorded yet. The line starts with the first check that finds a price.</p>
@@ -119,6 +126,7 @@ export function PriceTrend({ competitors, priceHistoryMap, now }: PriceTrendProp
                 {series.map((s, i) => (
                   <path key={s.id} className="trend-line" d={pathOf(s.points)} pathLength={1} style={{ stroke: s.color, animationDelay: `${i * 0.15}s` }} />
                 ))}
+                {own && <line className="trend-own" x1={pad.left} x2={x(now)} y1={y(own.amount)} y2={y(own.amount)} />}
                 {cursor !== null && <line className="trend-cursor" x1={x(cursor)} x2={x(cursor)} y1={pad.top} y2={HEIGHT - pad.bottom} />}
                 {labels.map((s) => (
                   <g key={s.id} className="trend-end">

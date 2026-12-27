@@ -192,3 +192,17 @@ export type ExecutiveDigestPayload = {
 };
 
 
+
+/** Your own company, which the competitors are compared with. All empty until it is filled in. */
+export type OwnCompany = {
+  name: string;
+  /** What the cheapest paid plan costs a month, such as "$12" */
+  price: string;
+  features: string[];
+};
+
+export type WatchWord = {
+  id: string;
+  word: string;
+  createdAt: string;
+};

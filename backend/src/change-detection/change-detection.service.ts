@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiAnalysisService } from '../ai-analysis/ai-analysis.service.js';
 import { ScreenshotService } from '../screenshots/screenshot.service.js';
+import { WatchWordsService } from '../watch-words/watch-words.service.js';
 import { buildChangeExcerpt, diffPageText } from '../common/text-diff.js';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class ChangeDetectionService {
     private readonly prisma: PrismaService,
     private readonly aiAnalysis: AiAnalysisService,
     private readonly screenshotService: ScreenshotService,
+    private readonly watchWords: WatchWordsService,
   ) {}
 
   /**
@@ -131,6 +133,10 @@ export class ChangeDetectionService {
         hasChanges: true,
         diffSummary,
       },
+    });
+
+    this.watchWords.alertOnMentions(change, oldRawText, newRawText).catch((err) => {
+      this.logger.error('Could not check the watch words', err);
     });
 
     // Trigger AI Analysis in the background for grounded assessment

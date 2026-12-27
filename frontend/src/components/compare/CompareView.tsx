@@ -2,19 +2,26 @@
 
 import React, { useState } from 'react';
 import { Check } from '@phosphor-icons/react';
+import { toast } from '@xenon-kit/web';
 import { useBattlecard } from '@/hooks/useBattlecard';
 import { HeadToHead } from '@/components/insights/HeadToHead';
 import { PriceTowers } from '@/components/insights/PriceTowers';
-import { downloadMarkdown, formatPeriod, plural } from '@/lib/format';
-import type { Change, Competitor, PricingPlan } from '@/types';
+import { WhereYouStand } from './WhereYouStand';
+import { downloadMarkdown, errorMessage, formatPeriod, plural } from '@/lib/format';
+import { hasFeature, toggleFeature } from '@/lib/standing';
+import type { Change, Competitor, OwnCompany, PricingPlan } from '@/types';
 
 interface CompareViewProps {
   tracked: Competitor[];
   changesMap: Record<string, Change[]>;
   pricingMap: Record<string, PricingPlan[]>;
+  /** Null while it loads, or when it can't be loaded */
+  company: OwnCompany | null;
+  onSaveCompany: (company: OwnCompany) => Promise<void>;
+  onEditCompany: () => void;
 }
 
-export function CompareView({ tracked, changesMap, pricingMap }: CompareViewProps) {
+export function CompareView({ tracked, changesMap, pricingMap, company, onSaveCompany, onEditCompany }: CompareViewProps) {
   const [now] = useState(() => Date.now());
   const { queries } = useBattlecard();
   const { battlecard, error, loading } = queries;
@@ -23,6 +30,15 @@ export function CompareView({ tracked, changesMap, pricingMap }: CompareViewProp
   if (error || !battlecard) return <p className="empty" role="alert">The comparison didn&apos;t load. Check that the backend is running, then reload the page.</p>;
 
   const { competitors, featureMatrix } = battlecard;
+  const own = company?.name ? company : null;
+
+  const toggle = async (company: OwnCompany, feature: string) => {
+    try {
+      await onSaveCompany(toggleFeature(company, feature));
+    } catch (err: unknown) {
+      toast.error("That wasn't saved", { description: errorMessage(err) });
+    }
+  };
 
   return (
     <>
@@ -38,10 +54,12 @@ export function CompareView({ tracked, changesMap, pricingMap }: CompareViewProp
         )}
       </div>
 
+      {company && tracked.length > 0 && <WhereYouStand company={company} competitors={tracked} pricingMap={pricingMap} featureMatrix={featureMatrix} onEdit={onEditCompany} />}
+
       {tracked.length > 1 && (
         <div className="duo duo-even">
           <HeadToHead competitors={tracked} changesMap={changesMap} pricingMap={pricingMap} now={now} />
-          <PriceTowers competitors={tracked} pricingMap={pricingMap} />
+          <PriceTowers competitors={tracked} pricingMap={pricingMap} company={own} />
         </div>
       )}
 
@@ -53,6 +71,12 @@ export function CompareView({ tracked, changesMap, pricingMap }: CompareViewProp
             <thead>
               <tr>
                 <td />
+                {own && (
+                  <th scope="col" className="is-own">
+                    {own.name}
+                    <span className="muted">You</span>
+                  </th>
+                )}
                 {competitors.map((c) => (
                   <th key={c.id} scope="col">
                     {c.domain.replace(/^www\./, '')}
@@ -64,6 +88,24 @@ export function CompareView({ tracked, changesMap, pricingMap }: CompareViewProp
             <tbody>
               <tr className="compare-plans">
                 <th scope="row">Plans</th>
+                {own && (
+                  <td className="is-own">
+                    {own.price ? (
+                      <dl>
+                        <div>
+                          <dt>Cheapest paid plan</dt>
+                          <dd>
+                            <b>{own.price}</b> <span className="muted">a month</span>
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <button type="button" className="link-btn" onClick={onEditCompany}>
+                        Add your price
+                      </button>
+                    )}
+                  </td>
+                )}
                 {competitors.map((c) => (
                   <td key={c.id}>
                     {c.pricingTiers.length === 0 ? (
@@ -86,6 +128,16 @@ export function CompareView({ tracked, changesMap, pricingMap }: CompareViewProp
               {featureMatrix.map((row) => (
                 <tr key={row.feature}>
                   <th scope="row">{row.feature}</th>
+                  {own && (
+                    <td className="is-own">
+                      <input
+                        type="checkbox"
+                        aria-label={`You offer ${row.feature}`}
+                        checked={hasFeature(own, row.feature)}
+                        onChange={() => void toggle(own, row.feature)}
+                      />
+                    </td>
+                  )}
                   {competitors.map((c) => (
                     <td key={c.id}>
                       {row.availability[c.domain] ? (

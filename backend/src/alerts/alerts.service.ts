@@ -19,10 +19,10 @@ export class AlertsService {
     message: string;
     significance?: string;
   }) {
-    // Prevent duplicate alert for the same change event
+    // Prevent a duplicate alert. One change can have several with different titles, such as watch words
     if (data.changeId) {
       const existing = await this.prisma.alert.findFirst({
-        where: { changeId: data.changeId },
+        where: { changeId: data.changeId, title: data.title },
       });
       if (existing) {
         this.logger.warn(`Alert already exists for change ${data.changeId}. Skipping duplicate creation.`);

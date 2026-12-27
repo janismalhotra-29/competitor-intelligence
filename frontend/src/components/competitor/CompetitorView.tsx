@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ArrowClockwise, ArrowSquareOut, CaretLeft, DownloadSimple, Trash } from '@phosphor-icons/react';
+import { listChanges } from '@/lib/changes';
 import { ChangeList } from '@/components/changes/ChangeList';
 import { ActivityMap } from '@/components/overview/ActivityMap';
 import { Dialog } from '@/components/ui/Dialog';
@@ -95,7 +96,7 @@ export function CompetitorView({ competitor, snapshots, changes, plans, checking
 
       <section className="block" aria-labelledby="history-title">
         <h2 id="history-title">Change history</h2>
-        <ChangeList competitors={[competitor]} changesMap={{ [competitor.id]: changes }} onOpen={onOpenChange} showNames={false} />
+        <ChangeList entries={listChanges([competitor], { [competitor.id]: changes })} onOpen={onOpenChange} showNames={false} />
       </section>
 
       <button type="button" className="btn btn-danger" onClick={() => setConfirming(true)}>

@@ -34,6 +34,16 @@ Only the changed lines and a little around them are sent to OpenAI. The answer m
 
 **Why no AI for finding the change?** Comparing text is exact, free and always gives the same answer. AI is used only where judgement is needed.
 
+### Watch words
+
+`backend/src/watch-words/`
+
+People can list words they care about, such as "free trial". When a check finds a change, the old and the new text are searched for each word. A word that is in only one of them raises a high impact alert.
+
+**Why not leave this to the AI?** The AI rates how much a change matters in general. A word that matters to one team can be a small edit to everyone else, and this works without an OpenAI key.
+
+**Why whole words only?** Otherwise "AI" would be found in "email".
+
 ## 4. Prices
 
 `backend/src/pricing/`
@@ -41,6 +51,12 @@ Only the changed lines and a little around them are sent to OpenAI. The answer m
 Plans are read from the page text. The current plans are kept for comparing, and a price record is added only when something differs from the last one. That is what the trend graph draws.
 
 Prices in different currencies are never drawn on one line or compared, because the exchange rate would look like a price change.
+
+### Your own company
+
+`backend/src/own-company/`, `frontend/src/lib/standing.ts`
+
+Your name, price and features are typed in, not read from a page. They are kept apart from the competitors, so they never count in the digest or the number of changes.
 
 ## 5. Safety
 
@@ -53,6 +69,8 @@ The server opens addresses that people type in. Without checks, someone could as
 - In the browser, everything the page tries to load is checked too.
 
 Slack and Discord addresses are secrets, so the API only returns a masked version.
+
+The CSV file of changes holds text from other people's pages. A cell that starts like a formula gets a `'` in front, so that Excel shows it instead of running it.
 
 **What is left?** A name could point somewhere else between the check and the request. Closing that gap needs a proxy that all requests go through.
 

@@ -3,6 +3,7 @@ import { ChangeDetectionService } from './change-detection.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiAnalysisService } from '../ai-analysis/ai-analysis.service.js';
 import { ScreenshotService } from '../screenshots/screenshot.service.js';
+import { WatchWordsService } from '../watch-words/watch-words.service.js';
 import { NotFoundException } from '@nestjs/common';
 
 describe('ChangeDetectionService', () => {
@@ -10,6 +11,7 @@ describe('ChangeDetectionService', () => {
   let prismaMock: any;
   let aiAnalysisMock: any;
   let screenshotServiceMock: any;
+  const alertOnMentions = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(() => {
     prismaMock = {
@@ -41,6 +43,7 @@ describe('ChangeDetectionService', () => {
       prismaMock as unknown as PrismaService,
       aiAnalysisMock as unknown as AiAnalysisService,
       screenshotServiceMock as unknown as ScreenshotService,
+      { alertOnMentions } as unknown as WatchWordsService,
     );
   });
 
@@ -88,6 +91,7 @@ describe('ChangeDetectionService', () => {
       expect(changeId).toBe('ch-1');
       expect(excerpt).toContain('[REMOVED] $29');
       expect(excerpt).toContain('[ADDED] $39');
+      expect(alertOnMentions).toHaveBeenCalledWith({ id: 'ch-1' }, expect.stringContaining('$29'), expect.stringContaining('$39'));
     });
 
     it('should not report a change when only line breaks differ from an older snapshot', async () => {

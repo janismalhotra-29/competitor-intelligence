@@ -67,7 +67,7 @@ describe('AlertsService', () => {
     });
 
     expect(prismaMock.alert.findFirst).toHaveBeenCalledWith({
-      where: { changeId: 'change-123' },
+      where: { changeId: 'change-123', title: 'New attempt' },
     });
     expect(prismaMock.alert.create).not.toHaveBeenCalled();
     expect(result.id).toBe('existing-alert');

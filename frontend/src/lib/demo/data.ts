@@ -1,4 +1,4 @@
-import type { Alert, Change, Competitor, DiffChunk, PriceRecord, PricingPlan, Snapshot } from '@/types';
+import type { Alert, Change, Competitor, DiffChunk, OwnCompany, PriceRecord, PricingPlan, Snapshot, WatchWord } from '@/types';
 
 /** Invented companies on .example addresses, which can never be real websites. */
 
@@ -230,6 +230,8 @@ export type DemoState = {
   priceHistory: Record<string, PriceRecord[]>;
   alerts: Alert[];
   details: Record<string, DemoChange>;
+  ownCompany: OwnCompany;
+  watchWords: WatchWord[];
 };
 
 export function toChange(id: string, competitorId: string, source: DemoChange, detectedAt: string, oldSnapshotId: string, newSnapshotId: string): Change {
@@ -258,6 +260,16 @@ export function toAlert(change: Change, competitor: Competitor, isRead: boolean)
   };
 }
 
+/** A watch word is a whole word that is on only one side of the change. */
+export function mentionsIn(source: DemoChange, word: string): { appeared: boolean } | null {
+  const isIn = (side: 'added' | 'removed') => {
+    const text = source.chunks.filter((c) => c[side] || (!c.added && !c.removed)).map((c) => c.value).join(' ');
+    return ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `.includes(` ${word.toLowerCase()} `);
+  };
+  const [is, was] = [isIn('added'), isIn('removed')];
+  return is === was ? null : { appeared: is };
+}
+
 export function createDemoState(): DemoState {
   const state: DemoState = {
     competitors: DEMO_IDS.map((id, i) => ({ id, url: `https://${id}.example`, createdAt: hoursAgo(night(NIGHTS) - i) })),
@@ -267,6 +279,8 @@ export function createDemoState(): DemoState {
     priceHistory: {},
     alerts: [],
     details: {},
+    ownCompany: { name: 'Fieldnote', price: '$13', features: ['Boards', 'Guest access', 'Timelines'] },
+    watchWords: ['free trial', 'Agency'].map((word) => ({ id: word, word, createdAt: hoursAgo(night(NIGHTS)) })),
   };
 
   for (const competitor of state.competitors) {

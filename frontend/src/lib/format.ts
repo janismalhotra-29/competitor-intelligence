@@ -51,9 +51,11 @@ export function describeChange(change: Change): string {
   return change.aiSummary?.analysis || change.diffSummary || 'The page changed.';
 }
 
-export function downloadMarkdown(filename: string, content: string): void {
+export const downloadMarkdown = (filename: string, content: string) => downloadText(filename, content, 'text/markdown');
+
+export function downloadText(filename: string, content: string, type: string): void {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+  link.href = URL.createObjectURL(new Blob([content], { type: `${type};charset=utf-8` }));
   link.download = filename;
   link.click();
   URL.revokeObjectURL(link.href);

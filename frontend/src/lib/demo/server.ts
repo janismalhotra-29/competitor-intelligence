@@ -1,6 +1,6 @@
 import { domainOf } from '@/lib/format';
 import type { BattlecardPayload, Change, ExecutiveDigestPayload, Snapshot } from '@/types';
-import { createDemoState, HIDDEN_CHANGE, RIDGELINE_NEW_PLANS, ridgelineNewRecord, toAlert, toChange } from './data';
+import { createDemoState, HIDDEN_CHANGE, mentionsIn, RIDGELINE_NEW_PLANS, ridgelineNewRecord, toAlert, toChange } from './data';
 
 /**
  * Stands in for the backend in the public demo. It answers the same requests from
@@ -52,7 +52,13 @@ async function check(id: string): Promise<Snapshot> {
     state.details[change.id] = HIDDEN_CHANGE;
     state.plans[id] = RIDGELINE_NEW_PLANS;
     state.priceHistory[id] = [...state.priceHistory[id], ridgelineNewRecord(now)];
-    state.alerts = [toAlert(change, competitor, false), ...state.alerts];
+    const wordAlerts = state.watchWords.flatMap(({ word }) => {
+      const mention = mentionsIn(HIDDEN_CHANGE, word);
+      if (!mention) return [];
+      const message = mention.appeared ? `"${word}" now appears on this page.` : `"${word}" is no longer on this page.`;
+      return [{ ...toAlert(change, competitor, false), id: `alert-${change.id}-${word}`, message, significance: 'HIGH' }];
+    });
+    state.alerts = [...wordAlerts, toAlert(change, competitor, false), ...state.alerts];
   }
   state.changes[id] = [change, ...state.changes[id]];
   return snapshot;
@@ -187,7 +193,7 @@ function report(id: string) {
   return { competitorId: id, competitorUrl: competitor.url, generatedAt: new Date().toISOString(), reportMarkdown: lines.join('\n') };
 }
 
-async function respond(method: string, url: URL): Promise<unknown> {
+async function respond(method: string, url: URL, body: string): Promise<unknown> {
   const [resource, id, action, changeId] = url.pathname.split('/').filter(Boolean);
   const isRead = method === 'GET';
 
@@ -216,6 +222,21 @@ async function respond(method: string, url: URL): Promise<unknown> {
       if (id === 'test-webhook') throw new DemoError("The demo doesn't send messages.");
       if (method === 'PATCH') state.alerts = state.alerts.map((a) => (id === 'read-all' || a.id === id ? { ...a, isRead: true } : a));
       return state.alerts;
+    case 'own-company':
+      if (!isRead) state.ownCompany = JSON.parse(body);
+      return state.ownCompany;
+    case 'watch-words': {
+      if (isRead) return state.watchWords;
+      if (method === 'DELETE') {
+        state.watchWords = state.watchWords.filter((w) => w.id !== decodeURIComponent(id));
+        return { id };
+      }
+      const word: string = JSON.parse(body).word;
+      if (state.watchWords.some((w) => w.word.toLowerCase() === word.toLowerCase())) throw new DemoError(`"${word}" is already on the list.`);
+      const saved = { id: word, word, createdAt: new Date().toISOString() };
+      state.watchWords = [...state.watchWords, saved];
+      return saved;
+    }
     case 'benchmark':
       return battlecard();
     case 'digest':
@@ -227,7 +248,7 @@ async function respond(method: string, url: URL): Promise<unknown> {
 
 export async function demoFetch(input: string, init?: RequestInit): Promise<Response> {
   try {
-    return Response.json(await respond(init?.method ?? 'GET', new URL(input, 'http://demo')));
+    return Response.json(await respond(init?.method ?? 'GET', new URL(input, 'http://demo'), String(init?.body ?? '')));
   } catch (err: unknown) {
     if (err instanceof DemoError) return Response.json({ message: err.message }, { status: 400 });
     throw err;

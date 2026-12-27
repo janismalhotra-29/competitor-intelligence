@@ -14,6 +14,8 @@ import { PricingModule } from './pricing/pricing.module.js';
 import { ScreenshotsModule } from './screenshots/screenshots.module.js';
 import { BattlecardModule } from './battlecard/battlecard.module.js';
 import { DigestModule } from './digest/digest.module.js';
+import { OwnCompanyModule } from './own-company/own-company.module.js';
+import { WatchWordsModule } from './watch-words/watch-words.module.js';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { DigestModule } from './digest/digest.module.js';
     ScreenshotsModule,
     BattlecardModule,
     DigestModule,
+    OwnCompanyModule,
+    WatchWordsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

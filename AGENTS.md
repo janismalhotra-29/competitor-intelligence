@@ -11,13 +11,13 @@ The system monitors competitor websites, stores snapshots, detects changes, and 
 - **Crawling:** `fetch` + cheerio for page text, Playwright for screenshots and for pages that need JavaScript
 - **AI:** OpenAI, model set by `OPENAI_MODEL`, and without a key only the size of a change is reported
 
-*(Note: Competitors, crawling, snapshots, change detection, AI analysis, alerts, webhooks, pricing, screenshots, battlecard and digest are all built. Read `backend/src/` before adding anything new.)*
+*(Note: Competitors, crawling, snapshots, change detection, AI analysis, alerts, webhooks, pricing, screenshots, battlecard, digest, watch words and the user's own company are all built. Read `backend/src/` before adding anything new.)*
 
 ## Things to know
 - `docs/how-it-works.md` explains each part and why it was built that way. Keep it current.
 - Open pages only through `BrowserService.withPage()`, which keeps them away from the private network.
 - Every scan writes a `Change` row, including "no change" ones. Filter by `hasChanges: true` whenever changes are counted or shown.
-- Never show data that was not observed on a competitor's page.
+- Never show data that was not observed on a competitor's page. The one exception is `own-company`, which the user types in and which is always marked as "you".
 - `frontend/src/lib/demo/` answers the same requests as the backend, for the public demo. Update it when an API response changes.
 - Each competitor keeps one color everywhere, from `competitorColors()`. Red marks changes and the main button, so no competitor gets it.
 - The look is a dark room with one red light, and bold condensed titles. Lines divide sections instead of boxes. The `.tone` class keeps a part dark in the light theme (opening screen, top bar, 3D chart). Colors are the variables at the top of `globals.css`.

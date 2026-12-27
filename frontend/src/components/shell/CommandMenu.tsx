@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { CommandPalette } from '@xenon-kit/web';
-import { ArrowClockwise, Browser, CalendarBlank, GitDiff, House, Plus, SlidersHorizontal, Table } from '@phosphor-icons/react';
+import { ArrowClockwise, Browser, Buildings, CalendarBlank, Eye, GitDiff, House, Plus, SlidersHorizontal, Table } from '@phosphor-icons/react';
 import { domainOf } from '@/lib/format';
 import { competitorHref } from '@/hooks/useView';
 import type { Competitor } from '@/types';
@@ -15,9 +15,11 @@ interface CommandMenuProps {
   onAdd: () => void;
   onCheck: (id: string) => void;
   onOpenSettings: () => void;
+  onOpenWatchWords: () => void;
+  onEditCompany: () => void;
 }
 
-export function CommandMenu({ open, onOpenChange, competitors, onNavigate, onAdd, onCheck, onOpenSettings }: CommandMenuProps) {
+export function CommandMenu({ open, onOpenChange, competitors, onNavigate, onAdd, onCheck, onOpenSettings, onOpenWatchWords, onEditCompany }: CommandMenuProps) {
   const run = (action: () => void) => () => {
     onOpenChange(false);
     action();
@@ -37,6 +39,8 @@ export function CommandMenu({ open, onOpenChange, competitors, onNavigate, onAdd
     })),
     { id: 'add', label: 'Add a competitor', group: 'Actions', icon: <Plus size={18} />, onSelect: run(onAdd) },
     { id: 'settings', label: 'Alert settings', group: 'Actions', icon: <SlidersHorizontal size={18} />, onSelect: run(onOpenSettings) },
+    { id: 'watch-words', label: 'Watch words', group: 'Actions', icon: <Eye size={18} />, onSelect: run(onOpenWatchWords) },
+    { id: 'own-company', label: 'Your company and price', group: 'Actions', icon: <Buildings size={18} />, onSelect: run(onEditCompany) },
     ...competitors.map((c) => ({
       id: `check-${c.id}`,
       label: `Check ${domainOf(c.url)} now`,
