@@ -1,106 +1,106 @@
 /*
- * Coral and navy. The page and all competitors wear the red of a price tag, from brick to nearly white.
+ * Raspberry and navy. The page and all competitors wear one berry red, from wine to nearly white.
  * Navy is you: your tower, your price, your column. That way you find yourself at once.
  */
 :root {
-  --page: #faf3f1;
+  --page: #faf2f5;
   --paper: #ffffff;
-  --ink: #2b1512;
-  --muted: #664640;
-  --line: #ead7d2;
-  --line-strong: #b38d85;
-  --marker: #2b1512;
-  --marker-soft: #f0dad4;
+  --ink: #2c111b;
+  --muted: #67424f;
+  --line: #e8d3db;
+  --line-strong: #b18696;
+  --marker: #2c111b;
+  --marker-soft: #eed8e0;
   --on-marker: #ffffff;
-  --removed: #eadedb;
-  --removed-ink: #5a3e38;
-  --added: #dbe0f0;
-  --added-ink: #1a2650;
+  --removed: #e9dde1;
+  --removed-ink: #5c3845;
+  --added: #d8d6f5;
+  --added-ink: #181268;
   --danger: #8a4b00;
-  --btn: #b3290f;
+  --btn: #a3124f;
   --on-btn: #ffffff;
-  --you: #1a2650;
+  --you: #1d1a4b;
   --on-you: #ffffff;
-  --c1: #a3311b;
-  --c2: #dba598;
-  --c3: #c9553c;
-  --c4: #e8c8bf;
-  --c5: #94706a;
-  --c6: #6b2e22;
-  --c7: #bfaaa5;
-  --c8: #cf8573;
-  --glow-a: rgb(255 110 80 / 0.18);
+  --c1: #95234d;
+  --c2: #da9ab2;
+  --c3: #c23d6e;
+  --c4: #e5c2cf;
+  --c5: #996c7c;
+  --c6: #63273d;
+  --c7: #c0aab2;
+  --c8: #cc7595;
+  --glow-a: rgb(237 69 131 / 0.16);
   --glow-b: rgb(255 255 255 / 0.85);
-  --shadow: 0 14px 34px rgb(43 21 18 / 0.18);
+  --shadow: 0 14px 34px rgb(44 17 27 / 0.18);
   --display: 'Archivo Variable', system-ui, sans-serif;
   color-scheme: light;
 }
 
-/* The dark theme is a warm brown, not black. Navy would disappear in it, so there you are a very light one */
+/* The dark theme is a dark berry, not black. Navy would disappear in it, so there you are a very light one */
 :root[data-theme='dark'] {
-  --page: #2a1714;
-  --paper: #3d2420;
+  --page: #2b131c;
+  --paper: #401f2b;
   --ink: #ffffff;
-  --muted: #eed8d3;
-  --line: #56352f;
-  --line-strong: #b08a82;
-  --marker: #ffb5a3;
-  --marker-soft: #673c33;
-  --on-marker: #2a1714;
-  --removed: #4d322d;
-  --removed-ink: #f2dfdb;
-  --added: #374473;
-  --added-ink: #e6ebff;
+  --muted: #f0d8e0;
+  --line: #5a2f3e;
+  --line-strong: #b5889a;
+  --marker: #ff9dc0;
+  --marker-soft: #6b3047;
+  --on-marker: #2b131c;
+  --removed: #502c39;
+  --removed-ink: #f3dfe6;
+  --added: #3f3d80;
+  --added-ink: #eae8ff;
   --danger: #ffc06b;
-  --btn: #cf3a1c;
+  --btn: #cf1f63;
   --on-btn: #ffffff;
-  --you: #c3d0ff;
-  --on-you: #1a2650;
-  --c1: #fbe9e4;
-  --c2: #e38f7b;
-  --c3: #d0563c;
-  --c4: #f0c4b8;
-  --c5: #a88a84;
-  --c6: #c9a79f;
-  --c7: #d8cbc8;
-  --c8: #dd9f8f;
-  --glow-a: rgb(195 208 255 / 0.14);
-  --glow-b: rgb(255 130 100 / 0.16);
-  --shadow: 0 14px 40px rgb(14 5 3 / 0.5);
+  --you: #cbc8ff;
+  --on-you: #1d1a4b;
+  --c1: #fbe8ef;
+  --c2: #e07fa4;
+  --c3: #cf4377;
+  --c4: #f1c0d2;
+  --c5: #a98692;
+  --c6: #cba2b0;
+  --c7: #d9cad0;
+  --c8: #dd96b1;
+  --glow-a: rgb(203 200 255 / 0.14);
+  --glow-b: rgb(255 95 150 / 0.16);
+  --shadow: 0 14px 40px rgb(14 3 7 / 0.5);
   color-scheme: dark;
 }
 
-/* The opening screen, the story and the top bar are coral in both themes */
+/* The opening screen, the story and the top bar are raspberry in both themes */
 .tone {
-  --page: #c72c10;
-  --paper: #ac240c;
+  --page: #b0114c;
+  --paper: #8e1542;
   --ink: #ffffff;
-  --muted: #fff1ed;
-  --line: #dd6a52;
-  --line-strong: #f3b5a7;
+  --muted: #fce8f0;
+  --line: #cc4275;
+  --line-strong: #f1b1c9;
   --marker: #ffffff;
-  --marker-soft: #d9563b;
-  --on-marker: #2b1512;
-  --removed: #9c3522;
-  --removed-ink: #ffe9e4;
-  --added: #2f3b69;
-  --added-ink: #e6ebff;
+  --marker-soft: #c33c6d;
+  --on-marker: #2c111b;
+  --removed: #7a2947;
+  --removed-ink: #ffffff;
+  --added: #241f7a;
+  --added-ink: #ffffff;
   --danger: #ffe0a8;
-  --btn: #1a2650;
+  --btn: #1d1a4b;
   --on-btn: #ffffff;
-  --you: #1a2650;
+  --you: #1d1a4b;
   --on-you: #ffffff;
-  --c1: #fff6f3;
-  --c2: #f2bdb0;
-  --c3: #f7d5cc;
-  --c4: #fae3dd;
-  --c5: #d6bab4;
-  --c6: #ecccc4;
-  --c7: #eae0dd;
-  --c8: #efac9b;
+  --c1: #fef6f9;
+  --c2: #efb3c9;
+  --c3: #f3cddb;
+  --c4: #f8dde7;
+  --c5: #d4b9c3;
+  --c6: #eac8d4;
+  --c7: #eae1e4;
+  --c8: #eca2bd;
   --glow-a: rgb(255 255 255 / 0.16);
-  --glow-b: rgb(255 190 160 / 0.18);
-  --shadow: 0 14px 40px rgb(70 12 2 / 0.4);
+  --glow-b: rgb(255 170 200 / 0.18);
+  --shadow: 0 14px 40px rgb(66 3 26 / 0.4);
   color-scheme: dark;
 }
 
@@ -109,12 +109,12 @@
   color: var(--ink);
 }
 
-/* The wheel turns around a warm white light in a coral room */
+/* The wheel turns around a soft white light in a raspberry room */
 .tone.intro {
-  --night: #dd6a52;
-  --lamp: #ffe2d6;
+  --night: #cc4275;
+  --lamp: #ffccd5;
   --sun: 66% 105% at 70% 50%;
-  background: radial-gradient(var(--sun), #ffffff, #ffdccd 14%, #f7ae98 32%, #e5694e 58%, #d43617 84%, #c72c10);
+  background: radial-gradient(var(--sun), #ffffff, #ffd1d9 14%, #f79cab 32%, #dc3c77 58%, #c31354 84%, #b0114c);
 }
 
 @media (max-width: 48rem) {

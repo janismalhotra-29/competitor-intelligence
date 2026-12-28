@@ -84,7 +84,7 @@
 
   /* A price that moved is the biggest news */
   .news .is-price button {
-    background: linear-gradient(150deg, #ab260d, #d0452a);
+    background: linear-gradient(150deg, #96104a, #cf2e6c);
     color: #ffffff;
   }
 

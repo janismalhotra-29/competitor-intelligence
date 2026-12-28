@@ -142,7 +142,7 @@ export class StoryScene {
     const step = Math.min(ARC.step, ARC.widest / Math.max(1, parts.length - 1));
     this.radius = (ARC.radius * ARC.step) / step;
     parts.forEach((part, i) => {
-      const metal = new THREE.MeshStandardMaterial({ color: '#2e211f', roughness: 0.25, metalness: 0.7 });
+      const metal = new THREE.MeshStandardMaterial({ color: '#2e2026', roughness: 0.25, metalness: 0.7 });
       const upright = new THREE.Group();
       const picture = this.pageMaterial(part.before ?? part.after);
       const { panel, screen } = createScreen(picture, metal, LIFT);
@@ -166,7 +166,7 @@ export class StoryScene {
         site.fresh = [upright.children[2], mirror.children[2]];
         site.edges = [upright.children[3], mirror.children[3]];
       }
-      if (part.price) site.plates = [this.addPlate(formatMoney(part.price.from), new THREE.Color('#4a2f2a')), this.addPlate(formatMoney(part.price.to), cssColor(this.host, part.color))];
+      if (part.price) site.plates = [this.addPlate(formatMoney(part.price.from), new THREE.Color('#4b2a37')), this.addPlate(formatMoney(part.price.to), cssColor(this.host, part.color))];
       site.group.add(upright, mirror);
       this.scene.add(site.group);
       this.sites.push(site);
@@ -174,7 +174,7 @@ export class StoryScene {
   }
 
   private pageMaterial(url: string, onLoad?: (texture: THREE.Texture) => void): THREE.MeshBasicMaterial {
-    const material = new THREE.MeshBasicMaterial({ color: '#eadfdc' });
+    const material = new THREE.MeshBasicMaterial({ color: '#eadde2' });
     const texture = loadPage(url, SCREEN.width / SCREEN.height, this.studio.renderer, (loaded) => {
       material.map = loaded;
       material.color.set('#ffffff');
@@ -193,7 +193,7 @@ export class StoryScene {
     g.fillStyle = color.getStyle();
     g.fillRect(0, 0, 768, 448);
     // Whichever of the two is easier to read on this color
-    g.fillStyle = 0.21 * color.r + 0.72 * color.g + 0.07 * color.b > 0.18 ? '#2b1512' : '#ffffff';
+    g.fillStyle = 0.21 * color.r + 0.72 * color.g + 0.07 * color.b > 0.18 ? '#2c111b' : '#ffffff';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `800 ${Math.min(300, 1150 / text.length)}px "Archivo Variable"`;

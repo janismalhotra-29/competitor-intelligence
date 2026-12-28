@@ -62,7 +62,7 @@
     left: var(--at);
     width: 1px;
     margin-left: -0.5px;
-    background: #2b1512;
+    background: #2c111b;
     pointer-events: none;
   }
 
@@ -74,15 +74,15 @@
     place-items: center;
     width: 2.5rem;
     height: 2.5rem;
-    border: 1px solid #2b1512;
+    border: 1px solid #2c111b;
     border-radius: 50%;
     background: #ffffff;
-    color: #2b1512;
+    color: #2c111b;
     transform: translate(-50%, -50%);
   }
 
   .slider input:focus-visible ~ .slider-line .slider-handle {
-    outline: 2px solid #2b1512;
+    outline: 2px solid #2c111b;
     outline-offset: 2px;
   }
 
@@ -91,7 +91,7 @@
     bottom: 0.75rem;
     padding: 0.125rem 0.625rem;
     border-radius: 4px;
-    background: #2b1512;
+    background: #2c111b;
     color: #ffffff;
     font-size: 0.875rem;
     pointer-events: none;

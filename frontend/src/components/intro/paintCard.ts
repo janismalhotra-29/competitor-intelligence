@@ -5,7 +5,7 @@ const SCALE = 1.5;
 const [WIDTH, HEIGHT] = [1024, 700];
 const PAD = 60;
 const FONT = '"Archivo Variable", system-ui, sans-serif';
-const INK = '#2b1512';
+const INK = '#2c111b';
 
 /** The largest size, up to `most`, at which the text fits on one line. */
 function line(g: CanvasRenderingContext2D, text: string, y: number, most: number, weight = 800) {
