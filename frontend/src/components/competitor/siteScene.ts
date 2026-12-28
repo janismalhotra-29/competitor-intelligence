@@ -93,7 +93,7 @@ export class SiteScene {
 
   private addPage(url: string) {
     const group = new THREE.Group();
-    const picture = new THREE.MeshBasicMaterial({ color: '#d8dae0', transparent: true });
+    const picture = new THREE.MeshBasicMaterial({ color: '#eadfdc', transparent: true });
     const texture = loadPage(url, SCREEN.width / SCREEN.height, this.studio.renderer, (loaded) => {
       picture.map = loaded;
       picture.color.set('#ffffff');
@@ -101,7 +101,7 @@ export class SiteScene {
     });
     this.textures.push(texture);
 
-    const metal = new THREE.MeshStandardMaterial({ color: '#3a3d47', roughness: 0.25, metalness: 0.7, transparent: true });
+    const metal = new THREE.MeshStandardMaterial({ color: '#2e211f', roughness: 0.25, metalness: 0.7, transparent: true });
     const { panel, screen } = createScreen(picture, metal, LIFT);
     group.add(panel, screen);
 

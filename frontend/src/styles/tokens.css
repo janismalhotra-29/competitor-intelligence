@@ -1,73 +1,106 @@
 /*
- * Silver and hot pink. The page and all competitors wear metals, from graphite to champagne.
- * Pink is you: your tower, your price, your column. That way you find yourself at once.
+ * Coral and navy. The page and all competitors wear the red of a price tag, from brick to nearly white.
+ * Navy is you: your tower, your price, your column. That way you find yourself at once.
  */
 :root {
-  --page: #e4e5ea;
-  --paper: #f9f9fb;
-  --ink: #23252d;
-  --muted: #50535f;
-  --line: #cfd1d9;
-  --line-strong: #8f93a1;
-  --marker: #23252d;
-  --marker-soft: #d5d7de;
+  --page: #faf3f1;
+  --paper: #ffffff;
+  --ink: #2b1512;
+  --muted: #664640;
+  --line: #ead7d2;
+  --line-strong: #b38d85;
+  --marker: #2b1512;
+  --marker-soft: #f0dad4;
   --on-marker: #ffffff;
-  --removed: #d9dbe2;
-  --removed-ink: #3f424d;
-  --added: #ffdbe9;
-  --added-ink: #8f0043;
+  --removed: #eadedb;
+  --removed-ink: #5a3e38;
+  --added: #dbe0f0;
+  --added-ink: #1a2650;
   --danger: #8a4b00;
-  --btn: #23252d;
+  --btn: #b3290f;
   --on-btn: #ffffff;
-  --you: #e6006a;
+  --you: #1a2650;
   --on-you: #ffffff;
-  --c1: #282a32;
-  --c2: #979aa6;
-  --c3: #7b5844;
-  --c4: #c0a184;
-  --c5: #8d6a84;
-  --c6: #62646f;
-  --c7: #b4b0a4;
-  --c8: #4d4046;
-  --glow-a: rgb(255 40 130 / 0.16);
+  --c1: #a3311b;
+  --c2: #dba598;
+  --c3: #c9553c;
+  --c4: #e8c8bf;
+  --c5: #94706a;
+  --c6: #6b2e22;
+  --c7: #bfaaa5;
+  --c8: #cf8573;
+  --glow-a: rgb(255 110 80 / 0.18);
   --glow-b: rgb(255 255 255 / 0.85);
-  --shadow: 0 14px 34px rgb(35 37 45 / 0.2);
+  --shadow: 0 14px 34px rgb(43 21 18 / 0.18);
   --display: 'Archivo Variable', system-ui, sans-serif;
   color-scheme: light;
 }
 
-/* `.tone` is graphite in the light theme too: the opening screen and the top bar */
-:root[data-theme='dark'],
-.tone {
-  --page: #272932;
-  --paper: #383b46;
+/* The dark theme is a warm brown, not black. Navy would disappear in it, so there you are a very light one */
+:root[data-theme='dark'] {
+  --page: #2a1714;
+  --paper: #3d2420;
   --ink: #ffffff;
-  --muted: #d9dbe3;
-  --line: #474a56;
-  --line-strong: #8d92a2;
-  --marker: #ff74ab;
-  --marker-soft: #54384a;
-  --on-marker: #23252d;
-  --removed: #454853;
-  --removed-ink: #dfe1e8;
-  --added: #6a2745;
-  --added-ink: #ffdbe9;
+  --muted: #eed8d3;
+  --line: #56352f;
+  --line-strong: #b08a82;
+  --marker: #ffb5a3;
+  --marker-soft: #673c33;
+  --on-marker: #2a1714;
+  --removed: #4d322d;
+  --removed-ink: #f2dfdb;
+  --added: #374473;
+  --added-ink: #e6ebff;
   --danger: #ffc06b;
-  --btn: #ff74ab;
-  --on-btn: #23252d;
-  --you: #ff4f95;
-  --on-you: #23252d;
-  --c1: #e2e4ea;
-  --c2: #9a9eac;
-  --c3: #bd8b6d;
-  --c4: #e3c9ae;
-  --c5: #b893ae;
-  --c6: #7f8391;
-  --c7: #c9c4b4;
-  --c8: #a18f97;
-  --glow-a: rgb(255 79 149 / 0.2);
-  --glow-b: rgb(190 196 215 / 0.16);
-  --shadow: 0 14px 40px rgb(10 11 15 / 0.45);
+  --btn: #cf3a1c;
+  --on-btn: #ffffff;
+  --you: #c3d0ff;
+  --on-you: #1a2650;
+  --c1: #fbe9e4;
+  --c2: #e38f7b;
+  --c3: #d0563c;
+  --c4: #f0c4b8;
+  --c5: #a88a84;
+  --c6: #c9a79f;
+  --c7: #d8cbc8;
+  --c8: #dd9f8f;
+  --glow-a: rgb(195 208 255 / 0.14);
+  --glow-b: rgb(255 130 100 / 0.16);
+  --shadow: 0 14px 40px rgb(14 5 3 / 0.5);
+  color-scheme: dark;
+}
+
+/* The opening screen, the story and the top bar are coral in both themes */
+.tone {
+  --page: #c72c10;
+  --paper: #ac240c;
+  --ink: #ffffff;
+  --muted: #fff1ed;
+  --line: #dd6a52;
+  --line-strong: #f3b5a7;
+  --marker: #ffffff;
+  --marker-soft: #d9563b;
+  --on-marker: #2b1512;
+  --removed: #9c3522;
+  --removed-ink: #ffe9e4;
+  --added: #2f3b69;
+  --added-ink: #e6ebff;
+  --danger: #ffe0a8;
+  --btn: #1a2650;
+  --on-btn: #ffffff;
+  --you: #1a2650;
+  --on-you: #ffffff;
+  --c1: #fff6f3;
+  --c2: #f2bdb0;
+  --c3: #f7d5cc;
+  --c4: #fae3dd;
+  --c5: #d6bab4;
+  --c6: #ecccc4;
+  --c7: #eae0dd;
+  --c8: #efac9b;
+  --glow-a: rgb(255 255 255 / 0.16);
+  --glow-b: rgb(255 190 160 / 0.18);
+  --shadow: 0 14px 40px rgb(70 12 2 / 0.4);
   color-scheme: dark;
 }
 
@@ -76,12 +109,12 @@
   color: var(--ink);
 }
 
-/* The wheel turns around a pink light in a silver room */
+/* The wheel turns around a warm white light in a coral room */
 .tone.intro {
-  --night: #5a5f70;
-  --lamp: #ffd3e4;
+  --night: #dd6a52;
+  --lamp: #ffe2d6;
   --sun: 66% 105% at 70% 50%;
-  background: radial-gradient(var(--sun), #f6e4ec, #dfb3c7 15%, #aaa2b0 36%, #6d7080 60%, #3b3e4a 86%, #272932);
+  background: radial-gradient(var(--sun), #ffffff, #ffdccd 14%, #f7ae98 32%, #e5694e 58%, #d43617 84%, #c72c10);
 }
 
 @media (max-width: 48rem) {

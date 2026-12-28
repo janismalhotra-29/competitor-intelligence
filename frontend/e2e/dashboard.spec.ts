@@ -37,10 +37,9 @@ test('the opening screen: turn the wheel, open a card, show the list, go to the 
 });
 
 test('the story starts by itself, shows every competitor, and leads to the dashboard', async ({ page }) => {
-  test.setTimeout(150_000);
   await page.goto('/');
   const story = page.getByRole('dialog', { name: 'What your competitors did' });
-  await expect(story.locator('canvas')).toBeVisible({ timeout: 40_000 });
+  await expect(story.locator('canvas')).toBeVisible({ timeout: 90_000 });
   const heading = story.getByRole('heading');
   await expect(heading).toHaveText('Every night, we open the websites of your 5 competitors.');
 
@@ -52,14 +51,14 @@ test('the story starts by itself, shows every competitor, and leads to the dashb
   }
   await expect(story.getByText('and 4 more messages')).toBeVisible();
   // Plays to the end by itself; slowly here, as there is no graphics card
-  await story.getByRole('button', { name: 'Go to dashboard' }).click({ timeout: 60_000 });
+  await story.getByRole('button', { name: 'Go to dashboard' }).click({ timeout: 90_000 });
   await expect(story).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Who is raising prices?' })).toBeVisible();
 });
 
 test('the story waits for whoever looks at the wheel first', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'The story starts by itself' })).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole('button', { name: 'The story starts by itself' })).toBeVisible({ timeout: 90_000 });
   await page.getByRole('button', { name: 'Stop it turning' }).click();
   await page.waitForTimeout(5000);
   await page.getByRole('button', { name: 'Watch the 20-second story' }).click();
@@ -108,7 +107,7 @@ test.describe('dashboard', () => {
   test('the 3D model plays 12 weeks and tells the story of a company', async ({ page }) => {
     const model = page.getByRole('region', { name: 'Who is raising prices?' });
     await expect(model.locator('canvas')).toBeVisible();
-    await expect(model.getByText('Today', { exact: true })).toBeVisible({ timeout: 40_000 });
+    await expect(model.getByText('Today', { exact: true })).toBeVisible({ timeout: 90_000 });
     await expect(model.locator('.rise-tag')).toHaveCount(6);
 
     await model.getByRole('button', { name: /^northbeam/ }).click();

@@ -95,3 +95,11 @@ jobs:
 
       - name: Click through the demo in a browser
         run: npm run test:e2e
+
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-report
+          path: frontend/playwright-report
+          retention-days: 7

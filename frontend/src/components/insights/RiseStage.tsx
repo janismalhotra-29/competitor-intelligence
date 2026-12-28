@@ -89,7 +89,7 @@ export function RiseStage({ competitors, changesMap, pricingMap, priceHistoryMap
           <h2 id="rise-title">{mode === 'price' ? 'Who is raising prices?' : 'Who changes the most?'}</h2>
           <p>
             {mode === 'price' ? 'A higher tower means a higher price.' : 'Each tower is a company. It grows each time the company changes its website.'}
-            {own && ' The pink ring is your price. Above it means more expensive than you.'}
+            {own && ' The ring is your price. Above it means more expensive than you.'}
           </p>
         </div>
         <Segmented

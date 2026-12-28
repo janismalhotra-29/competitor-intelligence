@@ -54,7 +54,16 @@ function tell(competitor: Competitor, color: string, data: Data): Told | null {
   const move = moves.find((m) => m.price) ?? moves[0];
   const shared = { id, domain, color };
   if (!move) {
-    return { ...shared, before: null, after: API_URL + versions[0].image, price: null, time: 0, title: `${domain} changed nothing so far.`, text: 'The app keeps looking.', seconds: 2 };
+    return {
+      ...shared,
+      before: null,
+      after: API_URL + versions[0].image,
+      price: null,
+      time: 0,
+      title: `${domain} changed nothing so far.`,
+      text: 'The app keeps looking.',
+      seconds: 2,
+    };
   }
 
   const { change, price } = move;
@@ -64,9 +73,7 @@ function tell(competitor: Competitor, color: string, data: Data): Told | null {
     after: API_URL + move.after,
     price,
     time: Date.parse(change.detectedAt),
-    title: price
-      ? `${domain} ${price.to.amount > price.from.amount ? 'raised' : 'lowered'} its price.`
-      : `${domain} changed its website.`,
+    title: price ? `${domain} ${price.to.amount > price.from.amount ? 'raised' : 'lowered'} its price.` : `${domain} changed its website.`,
     text: price ? `From ${formatMoney(price.from)} to ${formatMoney(price.to)}.` : firstSentence(describeChange(change)),
     // A price is seen at a glance, but a sentence has to be read
     seconds: price ? 2 : 3.5,
@@ -74,7 +81,10 @@ function tell(competitor: Competitor, color: string, data: Data): Told | null {
 }
 
 const entryPriceOf = (plans: { money: Money }[]): Money | null =>
-  plans.map((p) => p.money).filter((m) => m.amount > 0).sort((a, b) => a.amount - b.amount)[0] ?? null;
+  plans
+    .map((p) => p.money)
+    .filter((m) => m.amount > 0)
+    .sort((a, b) => a.amount - b.amount)[0] ?? null;
 
 function whatItMeans(towers: StoryTower[]): { title: string; text: string } {
   const own = towers.find((t) => t.isOwn);
@@ -86,16 +96,14 @@ function whatItMeans(towers: StoryTower[]): { title: string; text: string } {
   let title = `${cost(cheaper, 'less')} than you, and ${cost(dearer, 'more')}.`;
   if (dearer === others.length) title = 'You are the cheapest.';
   else if (cheaper === others.length) title = 'You are the most expensive.';
-  return { title, text: 'The pink tower is you. Taller means a higher price.' };
+  return { title, text: 'Your tower says "You". Taller means a higher price.' };
 }
 
 /** What every competitor did last, told in 2 to 4 seconds each. Null as long as there is no picture of any website. */
 export function storyOf(data: Data): Story | null {
   const { competitors, pricingMap, company } = data;
   const colors = competitorColors(competitors);
-  const told = competitors
-    .flatMap((c) => tell(c, colors[c.id], data) ?? [])
-    .sort((a, b) => b.time - a.time);
+  const told = competitors.flatMap((c) => tell(c, colors[c.id], data) ?? []).sort((a, b) => b.time - a.time);
   if (told.length === 0) return null;
 
   const own = ownPrice(company);
@@ -112,7 +120,11 @@ export function storyOf(data: Data): Story | null {
   towers.sort((a, b) => a.to - b.to);
 
   const chapters = [
-    { title: `Every night, we open the ${competitors.length === 1 ? 'website' : 'websites'} of your ${plural(competitors.length, 'competitor')}.`, text: 'You sleep. The app reads every page.', seconds: 3 },
+    {
+      title: `Every night, we open the ${competitors.length === 1 ? 'website' : 'websites'} of your ${plural(competitors.length, 'competitor')}.`,
+      text: 'You sleep. The app reads every page.',
+      seconds: 3,
+    },
     ...told.map(({ title, text, seconds }) => ({ title, text, seconds })),
     ...(towers.length > 0 ? [{ ...whatItMeans(towers), seconds: 4 }] : []),
     { title: 'You get a message about every change.', text: 'In Slack, Discord or this dashboard.', seconds: 3 },
