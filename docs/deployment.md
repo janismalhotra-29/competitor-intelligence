@@ -100,3 +100,9 @@ CMD ["npm", "run", "start:prod"]
 ### Option B: Split Serverless Deployment
 - **Frontend:** Deploy Next.js to **Vercel** with `NEXT_PUBLIC_API_URL` pointing to backend.
 - **Backend:** Deploy NestJS container to **Railway or Render** with persistent disk for SQLite and Playwright dependencies.
+
+### The Public Demo
+
+The demo is a set of plain files without a backend, so it can be public. `.github/workflows/demo.yml` builds it and puts it on GitHub Pages after the tests have passed on `main`: https://janismalhotra-29.github.io/competitor-intelligence/
+
+It needs one setting, once: **Settings → Pages → Build and deployment → Source: GitHub Actions**.

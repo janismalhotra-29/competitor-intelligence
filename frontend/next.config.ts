@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_DEMO: isDemo ? '1' : '0' },
   // The demo has no backend, so it can be built as plain files and hosted anywhere
   output: isDemo ? 'export' : undefined,
+  // GitHub Pages serves the demo from a folder, such as /competitor-intelligence
+  basePath: (isDemo && process.env.DEMO_BASE_PATH) || undefined,
 };
 
 export default nextConfig;

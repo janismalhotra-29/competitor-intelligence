@@ -1,6 +1,6 @@
 # Backend
 
-NestJS API for the AI Competitor Intelligence Platform. See the [main README](../README.md) for the overview.
+NestJS API for Competitor Intelligence. See the [main README](../README.md) for the overview.
 
 ```bash
 npm ci

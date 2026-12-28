@@ -1,6 +1,6 @@
 # Frontend
 
-Next.js dashboard for the AI Competitor Intelligence Platform. See the [main README](../README.md) for the overview.
+Next.js dashboard for Competitor Intelligence. See the [main README](../README.md) for the overview.
 
 ```bash
 npm ci

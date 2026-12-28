@@ -1,47 +1,77 @@
 # Competitor Intelligence
 
-[![CI](https://github.com/janismalhotra-29/competitor-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/janismalhotra-29/competitor-intelligence/actions)
+[![Open the live demo](https://img.shields.io/badge/Open_the_live_demo-B0114C?style=for-the-badge)](https://janismalhotra-29.github.io/competitor-intelligence/)
+[![CI](https://github.com/janismalhotra-29/competitor-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/janismalhotra-29/competitor-intelligence/actions/workflows/ci.yml)
 
-Companies change their prices and pages without telling anyone. This app watches competitors' public web pages every night, shows exactly what changed, and explains why it matters.
+**Know when a competitor changes its price, before your customers do.** This app opens competitors' public web pages every night, shows exactly what changed, and explains what it means for you.
 
-## See it in 20 seconds
+[![The app opens the website of every competitor, shows the old and the new price of each, puts them beside your own, and sends a message](docs/story.gif)](https://janismalhotra-29.github.io/competitor-intelligence/#story)
 
-![The app reads the website of every competitor, shows the old and the new price of each, puts them beside your own, and sends a message](docs/story.gif)
-
-![Opening screen: a wheel of curved cards around a soft light, with one card in front, and what it means in plain words beside it](docs/opening.png)
-
-![One opened card, with the numbers of that competitor beside it](docs/card.png)
-
-![The home page: a 3D model of prices around your own, what happened this week, before and after, and all competitors](docs/overview.png)
-
-![The page of one company: its website in 3D with older versions behind it, and a tower for every price](docs/company.png)
-
-| Compare two competitors | See a change in layers |
-| :--- | :--- |
-| ![Head to head comparison beside 3D price towers](docs/compare.png) | ![The old page, the new page and their differences](docs/what-changed.png) |
-
-*The pictures show the built-in demo, which uses invented companies.*
+*A 20-second story from the [live demo](https://janismalhotra-29.github.io/competitor-intelligence/). It runs in your browser with invented companies, so you can click everything.*
 
 ## What it does
 
-- **Plays a 20-second 3D story by itself**: every competitor comes forward and shows what it changed, for someone who has never seen the app. A link that ends in `#story` starts with it.
-- **Checks each page every night**, and saves its text, its prices and a screenshot.
-- **Shows what changed**: the exact words, the exact pixels, and a before and after slider.
-- **Explains the change** in simple words and says how big it is, using OpenAI.
-- **Tracks prices over time** and compares plans and features between competitors.
-- **Shows where you stand**: enter your own company and price once, and see who is cheaper and what others offer that you don't.
-- **Watches words you choose**, such as "free trial". You get an alert when one appears on a page or disappears from it.
-- **Finds old changes again** by word, competitor or size, and saves them as a file for Excel.
-- **Shows prices rise and fall in 3D**: your company in the middle, the competitors as towers around it, and a ring at your price. Play the last 12 weeks, or click a tower.
-- **Travels back in time**: every company has a 3D page with its website and all older versions behind it. Step back, and the prices of that day rise and fall beside it.
-- **Opens with everything it found**: websites, prices and changes come out of a light and form a slow 3D wheel. Click a card to see its numbers.
-- **Tells your team** through Slack or Discord, with a report every Monday.
+| | |
+| :--- | :--- |
+| **Finds changes** | Reads each page every night and compares it with the last version: words, prices and pixels |
+| **Explains them** | Says in simple words what changed and how big it is, using OpenAI |
+| **Compares prices** | Shows who is cheaper than you, and how every price moved over 12 weeks |
+| **Goes back in time** | Keeps every version of a page, with the prices of that day |
+| **Tells your team** | Sends alerts to Slack or Discord, and a report every Monday |
 
-It works without an OpenAI key too. You then see how much changed and the exact words, but no written summary.
+<details>
+<summary>Everything else it can do</summary>
 
-## Try it
+- **Watch words**: choose a word such as "free trial", and get an alert when it appears on a page or disappears from it.
+- **Your own company**: enter your price and features once, and see what others offer that you don't.
+- **Search**: find old changes by word, competitor or size, and save them as a file for Excel.
+- **3D views, each with a flat or list version**: prices as towers, websites with their older versions behind them, and a wheel of everything that is new.
+- **Light and dark**, on a laptop or a phone.
 
-You need Docker.
+</details>
+
+## Pictures
+
+| Prices around your own | One company, with its older websites |
+| :--- | :--- |
+| ![The home page: a 3D model of prices around your own, and a list of all competitors](docs/overview.png) | ![The page of one company: its website in 3D with older versions behind it, and a tower for every price](docs/company.png) |
+| **Opening screen** | **A change in three layers** |
+| ![A wheel of cards around a light, with one card in front, and what it means in plain words beside it](docs/opening.png) | ![The old page, the new page and their differences](docs/what-changed.png) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Nightly check] --> B[Read the page]
+    B --> C[Compare with the last version]
+    C --> D[Summarise and rate]
+    D --> E[Dashboard]
+    D --> F[Slack and Discord]
+    B --> G[Screenshot and prices]
+    G --> E
+```
+
+The interesting problems, and how they are solved:
+
+- **Pages that need a browser.** Plain HTML is read first because it is fast. If it holds almost no text, the page is opened in Chromium and read after its scripts have run.
+- **False alarms.** Dates, times and "5 minutes ago" are ignored, so they don't count as changes.
+- **Safety.** The server opens addresses that people type in, so every address, redirect and request is checked, and the private network is off limits.
+- **Good manners.** It follows `robots.txt` and waits between requests to the same site.
+- **Trust.** AI only sees the text that changed, and is never asked to fill gaps. A missing price is shown as "Not found".
+
+[How it works](docs/how-it-works.md) explains each part and why it was built that way.
+
+## Built with
+
+| Part | Tools |
+| :--- | :--- |
+| Backend | NestJS, Prisma, SQLite, Playwright, OpenAI |
+| Frontend | Next.js, React, Three.js, Tailwind CSS |
+| Quality | TypeScript, Vitest, Playwright, GitHub Actions, Docker |
+
+## Run it yourself
+
+To look around, the [live demo](https://janismalhotra-29.github.io/competitor-intelligence/) is enough. To watch real websites, you need Docker:
 
 ```bash
 git clone https://github.com/janismalhotra-29/competitor-intelligence.git
@@ -50,6 +80,8 @@ docker compose up --build
 ```
 
 Open http://localhost:3000 and add a competitor's pricing page.
+
+It works without an OpenAI key too. You then see how much changed and the exact words, but no written summary.
 
 <details>
 <summary>Run it without Docker</summary>
@@ -79,34 +111,9 @@ npm run dev               # http://localhost:3000
 
 Put `NEXT_PUBLIC_DEMO=1` in `frontend/.env.local` and run `npm run dev` in `frontend`.
 
-To put it online with Vercel, import this repository, set the root directory to `frontend`, and add the environment variable `NEXT_PUBLIC_DEMO` with the value `1`.
+GitHub puts it online by itself after every change on `main` that passes the tests. To host it with Vercel instead, import this repository, set the root directory to `frontend`, and add `NEXT_PUBLIC_DEMO` with the value `1`.
 
 </details>
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Nightly check] --> B[Read the page]
-    B --> C[Compare with the last version]
-    C --> D[Summarise and rate]
-    D --> E[Dashboard]
-    D --> F[Slack and Discord]
-    B --> G[Screenshot and prices]
-    G --> E
-```
-
-The interesting problems were:
-
-- **Pages that need a browser.** Plain HTML is read first because it is fast. If it holds almost no text, the page is opened in Chromium and read after its scripts have run.
-- **False alarms.** Dates, times and "5 minutes ago" are ignored, so they don't count as changes.
-- **Safety.** The server opens addresses that people type in, so every address, redirect and request is checked, and the private network is off limits.
-- **Good manners.** It follows `robots.txt` and waits between requests to the same site.
-- **Trust.** AI only sees the text that changed, and is never asked to fill gaps. A missing price is shown as "Not found".
-
-[How it works](docs/how-it-works.md) explains each part and why it was built that way.
-
-**Built with** NestJS, Prisma, SQLite, Playwright and OpenAI on the backend, and Next.js, React and Three.js on the frontend. Everything is TypeScript.
 
 ## Tests
 
